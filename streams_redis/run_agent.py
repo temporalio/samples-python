@@ -29,7 +29,7 @@ async def follow(
 ) -> tuple[list[AgentEvent], bytes | None]:
     """Stop at an application event because Streams have no close operation."""
     events: list[AgentEvent] = []
-    async for record in client.get_stream(stream_ref).read(from_offset=after):
+    async for record in client.get_stream(stream_ref).read(after_offset=after):
         print(f"{record.offset.hex()}  {record.body.kind:<6}  {record.body.text}")
         events.append(record.body)
         after = record.offset

@@ -8,6 +8,7 @@ Options are resolved when the tool is wrapped, before this sample creates
 the plugin.
 """
 
+# @@@SNIPSTART python-deepagents-human-in-the-loop-tool
 from datetime import timedelta
 
 from temporalio.deepagents import tool_as_activity
@@ -19,3 +20,6 @@ def book_trip(city: str) -> str:
 
 
 trip_tool = tool_as_activity(book_trip, start_to_close_timeout=timedelta(seconds=30))
+
+
+# @@@SNIPEND

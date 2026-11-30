@@ -106,7 +106,8 @@ runtime config.
 ```
 
 This validates the config, zips this directory, uploads it, and deploys the runtime through CDK. Re-run it to roll out
-changes. (`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
+changes that can replay existing histories. For incompatible changes, follow the rollout steps below instead of
+replacing the runtime used by pinned Workflows. (`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
 
 `agentcore deploy` also creates the runtime's execution role, so there is nothing to configure for it. The one thing
 that role does not grant by default is Code Interpreter access, which this sample needs, so `agentcore.json` points at a
@@ -157,8 +158,23 @@ temporal worker deployment create-version  \
       --deployment-name <TEMPORAL_DEPLOYMENT_NAME>
 ```
 
-Use a new Build ID for changes that cannot replay existing histories. Keep the previous Worker Deployment Version
-available for Workflows pinned to it.
+For a change that cannot replay existing histories, deploy a separate runtime for the new Build ID:
+
+1. Keep the old project directory, deployed runtime, and `temporal` endpoint available. Workflows pinned to Build ID
+   `1.0.0` still need that endpoint to invoke code built with the old dependencies.
+2. Check out the new code in a separate directory. In its `agentcore/agentcore.json`, choose a new project `name`,
+   update the `agentcore:project-name` tag to match, and choose a new runtime `name`, such as
+   `temporal_strands_worker_1_1_0`. Set `TEMPORAL_BUILD_ID` to `1.1.0`. Keep the same Namespace, Task Queue, and
+   `TEMPORAL_DEPLOYMENT_NAME`. The new code's `workflows.BUILD_ID` must match `TEMPORAL_BUILD_ID`.
+3. Run `./bin/create-runtime.sh` from the new directory. Use a fresh CDK scaffold rather than copying the old
+   `agentcore/cdk/`. This creates a separate runtime and endpoint, leaving the old deployment intact.
+4. Repeat the invoke-role step for the new runtime ARN. Run `temporal worker deployment create-version` with the
+   new endpoint ARN, its invoke role, Build ID `1.1.0`, and the existing Deployment name. Do not change the endpoint
+   registered for Build ID `1.0.0`.
+5. Set the new Worker Deployment Version as current. Keep the old runtime and endpoint until no Workflows remain
+   pinned to the old version, then remove them.
+
+Changing only `TEMPORAL_BUILD_ID` and redeploying the existing runtime does not preserve the old code for pinned runs.
 
 See [Worker
 deployments](https://docs.temporal.io/production-deployment/worker-deployments).

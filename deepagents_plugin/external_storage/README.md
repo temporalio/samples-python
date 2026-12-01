@@ -36,13 +36,13 @@ Start the mock S3 service in another terminal. It listens on port 5000 and
 creates the `temporal-payloads` bucket:
 
 ```bash
-uv run external_storage/s3.py
+uv run --group external-storage external_storage/s3.py
 ```
 
 Run the demo:
 
 ```bash
-uv run deepagents_plugin/external_storage/main.py
+uv run --group external-storage --group deepagents deepagents_plugin/external_storage/main.py
 ```
 
 The output includes the workflow ID, verified document size and SHA-256, and

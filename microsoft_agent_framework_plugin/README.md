@@ -67,7 +67,7 @@ uv run microsoft_agent_framework_plugin/tools/run_worker.py
 uv run microsoft_agent_framework_plugin/tools/run_workflow.py
 ```
 
-The `mcp` sample is its own uv project: the plugin's MCP support needs MCP Python SDK 2, and other samples in this repository still pin SDK 1, so they cannot share one lock file. Run it from its directory:
+The `mcp` sample is a standalone uv project with its own dependencies and lock file. Run it from its directory:
 
 ```bash
 cd microsoft_agent_framework_plugin/mcp

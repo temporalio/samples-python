@@ -9,7 +9,7 @@ Give the agent the tools of an MCP server. `MicrosoftAgentFrameworkPlugin(mcp_cl
 
 The included `echo_mcp_server.py` is a one-tool server built on the MCP Python SDK's `MCPServer`. The Worker starts it over stdio with `sys.executable` on the first MCP Activity and keeps the connection for 5 minutes of idleness. Swap in any MCP server by changing the factory in `run_worker.py`.
 
-This sample is its own uv project. The plugin's MCP support needs MCP Python SDK 2, and other samples in this repository still pin SDK 1, so the two cannot share one lock file.
+This sample is a standalone uv project with its own dependencies and lock file. Run its commands from this directory.
 
 ## What this sample demonstrates
 

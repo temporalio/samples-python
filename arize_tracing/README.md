@@ -30,9 +30,8 @@ across replay and worker restarts.
 
 ## Run it
 
-The sample is its own uv project because `temporalio-openai-agents` needs
-`openai` 3 while the repository's root lock stays on 2. Run everything from
-this directory:
+The sample is a standalone uv project with its own dependencies and lockfile.
+Run everything from this directory:
 
 ```bash
 cd arize_tracing

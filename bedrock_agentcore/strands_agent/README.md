@@ -8,7 +8,7 @@ It combines three things:
 
 - The [Temporal Strands
   plugin](https://docs.temporal.io/develop/python/integrations/strands-agents),
-  installed as the standalone `temporalio-strands-agents` package (requires Temporal 1.34.0 or later),
+  installed as the standalone `temporalio-strands-agents` package (requires Temporal Python SDK 1.36.0 or later),
   which runs the agent inside a Workflow and turns every model call into a
   Temporal Activity -- so model invocations get durable retries, timeouts, and
   crash recovery.
@@ -105,8 +105,14 @@ runtime config.
 ./bin/create-runtime.sh
 ```
 
-This validates the config, zips this directory, uploads it, and deploys the runtime through CDK. Re-run it to roll out
-changes. (`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
+This validates the config, zips this directory, uploads it, and deploys the runtime through CDK.
+(`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
+
+For changes that can replay existing histories, set `runtimes[0].endpoints.temporal.version` in
+`agentcore/agentcore.json` to the new runtime version before each redeploy, then re-run the script. Use `2` for the
+first update after version `1`, and advance it for each later runtime version. The named `temporal` endpoint is pinned
+to this value; updating the runtime alone moves only `DEFAULT`, so Temporal would still invoke the old code.
+For incompatible changes, follow the rollout steps below instead of replacing the runtime used by pinned Workflows.
 
 `agentcore deploy` also creates the runtime's execution role, so there is nothing to configure for it. The one thing
 that role does not grant by default is Code Interpreter access, which this sample needs, so `agentcore.json` points at a
@@ -156,6 +162,27 @@ temporal worker deployment create-version  \
       --build-id <TEMPORAL_BUILD_ID> \
       --deployment-name <TEMPORAL_DEPLOYMENT_NAME>
 ```
+
+For a change that cannot replay existing histories, deploy a separate runtime for the new Build ID:
+
+1. Keep the old project directory, deployed runtime, and `temporal` endpoint available for Workflows pinned to
+   the old Build ID. For example, an upgrade from `1.0.0` to `1.1.0` must retain the `1.0.0` runtime and endpoint.
+2. Check out the new code in a separate directory. In its `agentcore/agentcore.json`, choose a new project `name`,
+   update the `agentcore:project-name` tag to match, and choose a short runtime `name`, such as `worker_v2`.
+   Keep `<project>_<runtime>` within the CLI's 48-character limit. Choose a new `TEMPORAL_BUILD_ID`, and set
+   `workflows.BUILD_ID` to match. If the old Build ID is `1.0.0`, for example, use `1.1.0`; a fresh deployment of
+   this sample already uses `1.1.0`. Keep the same Namespace, Task Queue, and `TEMPORAL_DEPLOYMENT_NAME`.
+3. Set the new runtime's `endpoints.temporal.version` to `1`, then run `./bin/create-runtime.sh` from the new directory.
+   Use a fresh CDK scaffold rather than copying the old `agentcore/cdk/`. This creates a separate runtime and endpoint,
+   leaving the old deployment intact. On later compatible redeploys of that runtime, advance the endpoint version
+   as described in Step 3 above.
+4. Repeat the invoke-role step for the new runtime ARN. Run `temporal worker deployment create-version` with the
+   new endpoint ARN, its invoke role, the new Build ID, and the existing Deployment name. Do not change the endpoint
+   registered for the old Build ID.
+5. Set the new Worker Deployment Version as current. Keep the old runtime and endpoint until no Workflows remain
+   pinned to the old version, then remove them.
+
+Changing only `TEMPORAL_BUILD_ID` and redeploying the existing runtime does not preserve the old code for pinned runs.
 
 See [Worker
 deployments](https://docs.temporal.io/production-deployment/worker-deployments).

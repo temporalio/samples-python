@@ -63,6 +63,8 @@ langfuse-tracing = [
     # Langfuse's OTLP endpoint is HTTP-only (no gRPC), so use the http exporter.
     "opentelemetry-exporter-otlp-proto-http>=1.30.0,<2",
     "openinference-instrumentation-openai>=0.1.52",
+    # With openai 3, chat spans omit server.address/server.port; see
+    # https://github.com/open-telemetry/opentelemetry-python-contrib/issues/4953.
     "opentelemetry-instrumentation-openai-v2>=2.1b0",
 ]
 langsmith-tracing = [

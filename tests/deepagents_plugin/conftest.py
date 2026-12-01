@@ -26,6 +26,7 @@ so the non-collection is visible in CI output rather than silent.
 import sys
 
 collect_ignore_glob: list[str] = []
+collect_ignore: list[str] = []
 
 _plugin_available = False
 if sys.version_info >= (3, 11):
@@ -39,6 +40,12 @@ if sys.version_info >= (3, 11):
 if not _plugin_available:
     collect_ignore_glob = ["*_test.py"]
 
+else:
+    try:
+        import moto  # noqa: F401
+    except ImportError:
+        collect_ignore = ["external_storage_test.py"]
+
 
 def pytest_report_header(config) -> str | None:
     """Make the guard visible in the pytest header instead of silent."""
@@ -48,4 +55,6 @@ def pytest_report_header(config) -> str | None:
             "on this interpreter/environment; sample tests NOT collected "
             "(see tests/deepagents_plugin/conftest.py)"
         )
+    if collect_ignore:
+        return "deepagents_plugin: moto not importable; external-storage tests NOT collected"
     return None

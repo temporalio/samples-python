@@ -69,16 +69,11 @@ def get_data_from_object_key(
 
 
 def convert_proto_to_parquet_flatten(
-    executions: export.ExportedExecutions | export.WorkflowExecutions,
+    executions: export.ExportedExecutions,
 ) -> pd.DataFrame:
     """Flatten one row per workflow history event or standalone activity execution."""
     rows = []
-    workflows = (
-        executions.items
-        if isinstance(executions, export.WorkflowExecutions)
-        else executions.workflows
-    )
-    for workflow in workflows:
+    for workflow in executions.workflows:
         events = workflow.history.events
         start_attributes = events[0].workflow_execution_started_event_attributes
         for event in events:
@@ -93,19 +88,18 @@ def convert_proto_to_parquet_flatten(
                 )
             )
 
-    if isinstance(executions, export.ExportedExecutions):
-        for execution in executions.activities:
-            response = execution.activity
-            rows.append(
-                pd.json_normalize(
-                    {
-                        "ActivityId": response.info.activity_id,
-                        "RunId": response.info.run_id or response.run_id,
-                        "activity": MessageToDict(response),
-                    },
-                    sep="_",
-                )
+    for execution in executions.activities:
+        response = execution.activity
+        rows.append(
+            pd.json_normalize(
+                {
+                    "ActivityId": response.info.activity_id,
+                    "RunId": response.info.run_id or response.run_id,
+                    "activity": MessageToDict(response),
+                },
+                sep="_",
             )
+        )
 
     if not rows:
         raise ValueError("Export contains no workflow history events or activities")

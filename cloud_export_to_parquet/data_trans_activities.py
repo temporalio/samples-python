@@ -1,3 +1,4 @@
+import json
 import uuid
 from dataclasses import dataclass
 from typing import List
@@ -78,33 +79,31 @@ def convert_proto_to_parquet_flatten(
         start_attributes = events[0].workflow_execution_started_event_attributes
         for event in events:
             rows.append(
-                pd.json_normalize(
-                    {
-                        "WorkflowId": start_attributes.workflow_id,
-                        "RunId": start_attributes.original_execution_run_id,
-                        **MessageToDict(event),
-                    },
-                    sep="_",
-                )
+                {
+                    "WorkflowId": start_attributes.workflow_id,
+                    "RunId": start_attributes.original_execution_run_id,
+                    **MessageToDict(event),
+                }
             )
 
     for activity_execution in executions.activities:
         response = activity_execution.activity
+        details = MessageToDict(response)
+        if "callbacks" in details:
+            # Callback triggers can contain empty protobuf messages that Parquet cannot store as structs.
+            details["callbacks"] = json.dumps(details["callbacks"])
         rows.append(
-            pd.json_normalize(
-                {
-                    "ActivityId": response.info.activity_id,
-                    "RunId": response.info.run_id or response.run_id,
-                    "activity": MessageToDict(response),
-                },
-                sep="_",
-            )
+            {
+                "ActivityId": response.info.activity_id,
+                "RunId": response.info.run_id or response.run_id,
+                "activity": details,
+            }
         )
 
     if not rows:
         raise ValueError("Export contains no workflow history events or activities")
 
-    flattened = pd.concat(rows, ignore_index=True)
+    flattened = pd.json_normalize(rows, sep="_")
     columns_to_drop = [
         column for column in flattened.columns if "payloads" in column or "." in column
     ]

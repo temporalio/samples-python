@@ -2,6 +2,11 @@
 
 This is an example workflow to convert exported file from proto to parquet file. The workflow is an hourly schedule. 
 
+The sample reads both `ExportedExecutions` and legacy `WorkflowExecutions` files. Each
+input file produces one Parquet file with one row per workflow history event and one
+row per standalone activity execution. Standalone activity rows include `ActivityId`,
+`RunId`, and flattened activity details in `activity_` columns.
+
 Please make sure your python version is 3.10 or above. For this sample, run:
 
     uv sync --group=cloud-export-to-parquet

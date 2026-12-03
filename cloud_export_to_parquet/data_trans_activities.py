@@ -88,8 +88,8 @@ def convert_proto_to_parquet_flatten(
                 )
             )
 
-    for execution in executions.activities:
-        response = execution.activity
+    for activity_execution in executions.activities:
+        response = activity_execution.activity
         rows.append(
             pd.json_normalize(
                 {

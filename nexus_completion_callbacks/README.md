@@ -1,4 +1,4 @@
-# Nexus completion callbacks for standalone Nexus operations
+# Completion callbacks for standalone Nexus operations
 
 This sample shows how to attach a completion callback when starting a standalone Nexus
 operation. When the operation finishes, Temporal calls an on-complete Nexus operation on
@@ -6,7 +6,7 @@ a Worker you choose, passing the operation's result or failure and a source cont
 value you supplied at start time. The starter exits right after starting the operation;
 the result arrives later at a separate completion Worker.
 
-The APIs used by this sample are experimental and may change incompatibly.
+The APIs used by this sample are experimental and may be subject to breaking changes.
 
 ### Sample structure
 

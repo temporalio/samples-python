@@ -18,7 +18,7 @@ haiku-writer/
 ## What this shows
 
 - **Your plugins work as they do in Claude Code.** Pass the plugin through `ClaudeAgentOptions.plugins`, and Claude picks up its skills and starts its MCP servers. The Workflow only has to allow the MCP tool, which Claude Code names `mcp__plugin_haiku-writer_syllables__count_syllables`.
-- **Bring your own runtime.** A connector decides where Claude Code runs. `SandboxConnector` puts it in a Docker Sandbox, and the Workflow code doesn't change: it still uses a plain `TemporalTransport(options)`.
+- **Bring your own runtime.** A connector decides where Claude Code runs. `SandboxConnector` puts it in a Docker Sandbox, and the Workflow code doesn't change: it still uses a plain `TemporalClaudeSDKClient(options)`.
 - **The sandbox outlives the Worker.** `SandboxConnector` creates a sandbox for each Workflow and copies the plugin in before Claude Code starts. The Workflow names the plugin's path in the sandbox. You manage the sandbox's lifecycle: it stays until you remove it.
 - **The API key stays out of history and out of the sandbox.** The Worker hands the key to the sandbox's proxy, and Claude Code only ever sees a placeholder.
 
@@ -85,5 +85,5 @@ sbx rm --force claude-sandbox-...
 |------|-------------|
 | `haiku-writer/` | The plugin: the `haiku` skill and the `syllables` MCP server |
 | `connector.py` | `SandboxConnector`, which copies uploads into a sandbox and runs Claude Code there through `sbx` |
-| `workflow.py` | `PluginWithCustomTransportWorkflow`: `ClaudeSDKClient` with the plugin, which redoes the turn after a Worker restart |
+| `workflow.py` | `PluginWithCustomTransportWorkflow`: `TemporalClaudeSDKClient` with the plugin, which redoes the turn after a Worker restart |
 | `run_worker.py` | Registers `ClaudeAgentSDKPlugin(connector=SandboxConnector(uploads=...))` and the offline answers |

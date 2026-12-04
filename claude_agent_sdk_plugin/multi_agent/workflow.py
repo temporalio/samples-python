@@ -4,16 +4,13 @@ from claude_agent_sdk import (
     AgentDefinition,
     AssistantMessage,
     ClaudeAgentOptions,
-    ClaudeSDKClient,
-    CLIConnectionError,
     ResultMessage,
     SystemMessage,
     TextBlock,
     ToolUseBlock,
-    UserMessage,
 )
 from temporalio import workflow
-from temporalio.claude_agent_sdk import TemporalTransport
+from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
 
 COORDINATOR = "coordinator"
 
@@ -37,10 +34,6 @@ class Briefing:
     messages_by_agent: dict[str, list[str]] = field(default_factory=dict)
 
 
-# The text Claude Code sends itself to continue an interrupted turn.
-CONTINUE = "Continue from where you left off."
-
-
 @workflow.defn
 class MultiAgentWorkflow:
     def __init__(self) -> None:
@@ -57,14 +50,9 @@ class MultiAgentWorkflow:
         )
         return await self.ask(prompt)
 
-    def options(
-        self, session_id: str | None = None, prompt_id: str | None = None
-    ) -> ClaudeAgentOptions:
-        """Options that start a new session, or redo the turn from prompt_id in session_id."""
+    def options(self) -> ClaudeAgentOptions:
         return ClaudeAgentOptions(
             agents=AGENTS,
-            # Required to receive the prompt's UUID in the response stream.
-            extra_args={"replay-user-messages": None},
             # A subagent's tools must also be listed here. "Agent" is the delegation
             # tool in this Claude Code version.
             tools=["Agent", "WebSearch", "WebFetch"],
@@ -73,50 +61,24 @@ class MultiAgentWorkflow:
             # Forward the subagents' text, not only their tool calls.
             forward_subagent_text=True,
             setting_sources=[],
-            resume=session_id if prompt_id else None,
-            resume_session_at=prompt_id,
         )
 
     async def ask(self, prompt: str) -> Briefing:
-        """Answer the prompt, redoing the turn if the connection is lost."""
-        session_id = None  # Claude Code's, once it started
-        prompt_id = None  # The prompt's, once Claude Code saved it
+        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
+        client = TemporalClaudeSDKClient(self.options())
+        async with client:
+            await client.query(prompt)
 
-        while True:
-            # The turn starts over, so record only its messages.
-            self.roles, self.messages_by_agent = {}, {}
-            try:
-                options = self.options(session_id, prompt_id)
-                transport = TemporalTransport(options)
-                async with ClaudeSDKClient(
-                    options=options, transport=transport
-                ) as client:
-                    await client.query(CONTINUE if prompt_id else prompt)
+            async for message in client.receive_response():
+                if isinstance(message, SystemMessage) and message.subtype == "init":
+                    # The turn starts over, so record only its messages.
+                    self.roles, self.messages_by_agent = {}, {}
+                elif isinstance(message, AssistantMessage):
+                    self.record(message)
+                elif isinstance(message, ResultMessage):
+                    return Briefing(message.result or "", self.messages_by_agent)
 
-                    async for message in client.receive_response():
-                        if (
-                            isinstance(message, SystemMessage)
-                            and message.subtype == "init"
-                        ):
-                            session_id = message.data["session_id"]
-                        elif (
-                            isinstance(message, UserMessage)
-                            and message.uuid
-                            and not prompt_id
-                        ):
-                            prompt_id = message.uuid
-                        elif isinstance(message, AssistantMessage):
-                            self.record(message)
-                        elif isinstance(message, ResultMessage):
-                            return Briefing(
-                                message.result or "", self.messages_by_agent
-                            )
-
-                raise RuntimeError("Claude Code ended the turn without a result")
-
-            except CLIConnectionError:
-                # Redo the turn from the prompt if Claude Code saved it, or start again.
-                pass
+        raise RuntimeError("Claude Code ended the turn without a result")
 
     def record(self, message: AssistantMessage) -> None:
         # A subagent's messages carry parent_tool_use_id, the Agent call that

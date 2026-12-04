@@ -4443,7 +4443,7 @@ pydantic = [
 [[package]]
 name = "temporalio-claude-agent-sdk"
 version = "0.0.0"
-source = { git = "https://github.com/temporalio/ai-integrations?subdirectory=python%2Fclaude_agent_sdk&branch=patbeqo%2Fclaude-agent-sdk-sync#8470369d42d2fd53f6574ce1ee9001f188478c14" }
+source = { git = "https://github.com/temporalio/ai-integrations?subdirectory=python%2Fclaude_agent_sdk&branch=patbeqo%2Fclaude-agent-sdk-sync#ea799b0dd92485c0300b70d18a4e107f89063475" }
 dependencies = [
     { name = "claude-agent-sdk" },
     { name = "temporalio" },

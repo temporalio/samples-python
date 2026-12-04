@@ -8,10 +8,10 @@ from collections.abc import Mapping
 
 from claude_agent_sdk import (
     CLIConnectionError,
+    Transport,
 )
 from temporalio import activity
 from temporalio.claude_agent_sdk import (
-    ClaudeCodeProcess,
     ConnectActivityInput,
     SubprocessConnector,
 )
@@ -87,7 +87,7 @@ class SandboxConnector:
         """
         self.uploads = dict(uploads or {})
 
-    async def connect(self, request: ConnectActivityInput) -> ClaudeCodeProcess:
+    async def connect(self, request: ConnectActivityInput) -> Transport:
         if request.user is not None:
             raise CLIConnectionError("Claude Code runs as the sandbox's agent user")
         # @@@SNIPEND

@@ -1,28 +1,17 @@
 import asyncio
 from dataclasses import dataclass
 
-from claude_agent_sdk import (
-    AssistantMessage,
-    ClaudeAgentOptions,
-    ClaudeSDKClient,
-    CLIConnectionError,
-    ResultMessage,
-    SystemMessage,
-    UserMessage,
-)
+from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage
 from temporalio import workflow
-from temporalio.claude_agent_sdk import TemporalTransport
+from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
 from temporalio.exceptions import ApplicationError
-
-# The text Claude Code sends itself to continue an interrupted turn.
-CONTINUE = "Continue from where you left off."
 
 
 @dataclass
 class ChatInput:
     session_id: str | None = None
     turns_per_run: int = 3
-    reply_id: str | None = None  # The session's last message, to redo a turn from
+    reply_id: str | None = None  # The session's last reply, to continue from
 
 
 @workflow.defn
@@ -51,76 +40,46 @@ class ChatWorkflow:
             ChatInput(self.session_id, self.turns_per_run, self.reply_id)
         )
 
-    def new_client(self, prompt_id: str | None = None) -> ClaudeSDKClient:
-        """A client that starts Claude Code with a new session, or resumes the session, from prompt_id if given."""
+    def new_client(self) -> TemporalClaudeSDKClient:
+        """A client that starts a new session, or continues this one after its last reply."""
         options = ClaudeAgentOptions(
             setting_sources=[],
-            # Required to receive each message's UUID in the response stream.
-            extra_args={"replay-user-messages": None},
             resume=self.session_id,  # None starts a new session.
-            resume_session_at=prompt_id,
+            resume_session_at=self.reply_id,
         )
 
         # The default SubprocessConnector keeps session files on the Worker host,
         # so only that host can resume. With Workers on several hosts, pass
-        # activity_options={"connect": {"task_queue": ...}} with a task queue
+        # activity_options={"reserve": {"task_queue": ...}} with a task queue
         # only that host polls.
-        return ClaudeSDKClient(options=options, transport=TemporalTransport(options))
+        return TemporalClaudeSDKClient(options)
 
     @workflow.update
     async def send_message(self, message: str) -> str:
-        """Answer the message in the session, redoing the turn if the connection is lost."""
+        """Answer the message in the session. The client redoes the turn if Claude Code or its Worker is lost."""
         self.turns += 1
 
         # One turn at a time, so each message gets its own reply.
         async with self.lock:
-            prompt_id = None  # The message's, once Claude Code saved it
-            reply_id = None  # The latest reply's in this turn
+            if not self.connected:
+                await self.client.connect()
+                self.connected = True
 
-            while True:
-                try:
-                    # Claude Code starts on the first message, and again after a redo.
-                    if not self.connected:
-                        await self.client.connect()
-                        self.connected = True
+            await self.client.query(message)
 
-                    await self.client.query(CONTINUE if prompt_id else message)
+            reply_id = None  # The latest top-level reply's in this turn
+            async for response in self.client.receive_response():
+                if (
+                    isinstance(response, AssistantMessage)
+                    and response.parent_tool_use_id is None
+                ):
+                    reply_id = response.uuid
+                elif isinstance(response, ResultMessage):
+                    self.session_id = response.session_id
+                    self.reply_id = reply_id or self.reply_id
+                    return response.result or "\n".join(response.errors or [])
 
-                    async for response in self.client.receive_response():
-                        if (
-                            isinstance(response, SystemMessage)
-                            and response.subtype == "init"
-                        ):
-                            self.session_id = response.data["session_id"]
-                        elif (
-                            isinstance(response, UserMessage)
-                            and response.uuid
-                            and not prompt_id
-                        ):
-                            prompt_id = response.uuid
-                        elif isinstance(response, AssistantMessage):
-                            reply_id = response.uuid
-                        elif isinstance(response, ResultMessage):
-                            if response.is_error:
-                                # A failed turn, such as a bad API key, also ends here.
-                                reason = response.result or "; ".join(
-                                    response.errors or []
-                                )
-                                raise ApplicationError(f"Claude Code failed: {reason}")
-                            self.reply_id = reply_id
-                            return response.result or ""
-
-                    raise RuntimeError("Claude Code ended the turn without a result")
-
-                except CLIConnectionError:
-                    await self.client.disconnect()
-                    self.connected = False
-                    # Redo the turn from the message if Claude Code saved it. Otherwise
-                    # send it again from the last reply, or in a new session, so a
-                    # copy Claude Code saved without telling us is dropped.
-                    if not prompt_id and not self.reply_id:
-                        self.session_id = None
-                    self.client = self.new_client(prompt_id or self.reply_id)
+            raise RuntimeError("Claude Code ended the turn without a result")
 
     @send_message.validator
     def validate_send_message(self, message: str) -> None:

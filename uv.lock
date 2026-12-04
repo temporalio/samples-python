@@ -4633,6 +4633,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+activity-sessions = [
+    { name = "rich" },
+]
 bedrock = [
     { name = "boto3", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
     { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
@@ -4769,6 +4772,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+activity-sessions = [{ name = "rich", specifier = ">=13,<15" }]
 bedrock = [{ name = "boto3", specifier = ">=1.34.92,<2" }]
 claude-agent-sdk = [
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = ">=1.30.0,<2" },

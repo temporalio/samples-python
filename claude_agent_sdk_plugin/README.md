@@ -23,7 +23,7 @@ Most samples run Claude Code as a subprocess of the Worker. `plugin_with_custom_
 
 ## Worker restarts
 
-Every sample finishes its turn if its Worker stops mid-turn. The Workflow resumes the session at the turn's prompt and sends "Continue from where you left off.", the message Claude Code itself sends to continue an interrupted turn. Claude Code then redoes the turn. `human_in_the_loop` remembers each decision, so the redone turn doesn't ask again for a tool call a person already decided.
+`agent_chat`, `human_in_the_loop`, and `streaming` finish their turn if Claude Code or its Worker stops mid-turn. They chat through `TemporalClaudeSDKClient`, which starts Claude Code again after the last finished turn and repeats the turn. `human_in_the_loop` remembers each decision, so the repeated turn doesn't ask again for a tool call a person already decided.
 
 The next Worker needs the session. The subprocess samples keep it on the Worker's host, and `plugin_with_custom_transport` keeps it in its sandbox on the Worker's machine.
 

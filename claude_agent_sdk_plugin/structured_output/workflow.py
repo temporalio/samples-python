@@ -23,8 +23,9 @@ class TriageTicketWorkflow:
         prompt = f"Triage this customer message:\n{text}"
         return await self.ask(prompt)
 
-    def options(self) -> ClaudeAgentOptions:
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str) -> SupportTicket:
+        """Answer the prompt."""
+        options = ClaudeAgentOptions(
             output_format={
                 "type": "json_schema",
                 "schema": SupportTicket.model_json_schema(),
@@ -32,20 +33,19 @@ class TriageTicketWorkflow:
             setting_sources=[],
         )
 
-    async def ask(self, prompt: str) -> SupportTicket:
-        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
         # @@@SNIPSTART python-claude-agent-sdk-structured-output-transport
-        client = TemporalClaudeSDKClient(self.options())
+        client = TemporalClaudeSDKClient(options)
         async with client:
             await client.query(prompt)
             # @@@SNIPEND
 
             async for message in client.receive_response():
-                if (
-                    isinstance(message, ResultMessage)
-                    and message.structured_output is not None
-                ):
-                    return SupportTicket.model_validate(message.structured_output)
+                if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
+                    if message.structured_output is not None:
+                        return SupportTicket.model_validate(message.structured_output)
 
         raise ApplicationError(
             "Claude Code returned no structured output", non_retryable=True

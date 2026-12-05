@@ -3,6 +3,7 @@ from datetime import timedelta
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 from temporalio import workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
+from temporalio.exceptions import ApplicationError
 from temporalio.contrib.workflow_streams import WorkflowStream
 
 
@@ -25,7 +26,7 @@ class StreamingWorkflow:
         return result
 
     async def ask(self, prompt: str) -> str:
-        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
+        """Answer the prompt."""
         options = ClaudeAgentOptions(include_partial_messages=True, setting_sources=[])
         client = TemporalClaudeSDKClient(options)
         async with client:
@@ -35,6 +36,9 @@ class StreamingWorkflow:
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
                     return message.result or ""
 
         raise RuntimeError("Claude Code ended the turn without a result")

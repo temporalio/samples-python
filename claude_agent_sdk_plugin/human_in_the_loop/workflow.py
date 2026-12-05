@@ -32,8 +32,9 @@ class HumanInTheLoopWorkflow:
     async def run(self, task: str) -> str:
         return await self.ask(task)
 
-    def options(self) -> ClaudeAgentOptions:
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str) -> str:
+        """Answer the prompt."""
+        options = ClaudeAgentOptions(
             # With permission_mode="default", every Bash command asks can_use_tool.
             tools=["Bash"],
             permission_mode="default",
@@ -43,14 +44,15 @@ class HumanInTheLoopWorkflow:
             setting_sources=[],
         )
 
-    async def ask(self, prompt: str) -> str:
-        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
-        client = TemporalClaudeSDKClient(self.options())
+        client = TemporalClaudeSDKClient(options)
         async with client:
             await client.query(prompt)
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
                     return message.result or ""
 
         raise RuntimeError("Claude Code ended the turn without a result")

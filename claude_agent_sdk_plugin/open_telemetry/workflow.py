@@ -4,6 +4,7 @@ from claude_agent_sdk import (
 )
 from temporalio import workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
+from temporalio.exceptions import ApplicationError
 
 
 @workflow.defn
@@ -12,20 +13,22 @@ class OpenTelemetryWorkflow:
     async def run(self, prompt: str) -> str:
         return await self.ask(prompt)
 
-    def options(self) -> ClaudeAgentOptions:
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str) -> str:
+        """Answer the prompt."""
+        options = ClaudeAgentOptions(
             setting_sources=[],
             allowed_tools=["Bash"],
         )
 
-    async def ask(self, prompt: str) -> str:
-        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
-        client = TemporalClaudeSDKClient(self.options())
+        client = TemporalClaudeSDKClient(options)
         async with client:
             await client.query(prompt)
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
                     return message.result or ""
 
         raise RuntimeError("Claude Code ended the turn without a result")

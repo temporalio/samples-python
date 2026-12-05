@@ -38,9 +38,7 @@ class HumanInTheLoopWorkflow:
             # With permission_mode="default", every Bash command asks can_use_tool.
             tools=["Bash"],
             permission_mode="default",
-            # @@@SNIPSTART python-claude-agent-sdk-human-in-the-loop-options
             can_use_tool=self.ask_human,
-            # @@@SNIPEND
             setting_sources=[],
         )
 
@@ -57,7 +55,6 @@ class HumanInTheLoopWorkflow:
 
         raise RuntimeError("Claude Code ended the turn without a result")
 
-    # @@@SNIPSTART python-claude-agent-sdk-human-in-the-loop-approval
     @staticmethod
     def call_key(tool_name: str, tool_input: dict[str, Any]) -> str:
         """The key a decision is remembered under: the same call asks the same question."""
@@ -78,13 +75,10 @@ class HumanInTheLoopWorkflow:
             return PermissionResultAllow()
         return PermissionResultDeny(message="A person denied this tool call")
 
-    # @@@SNIPEND
-
     @workflow.query
     def pending_tool_calls(self) -> ToolRequest | None:
         return self.pending
 
-    # @@@SNIPSTART python-claude-agent-sdk-human-in-the-loop-decision
     @workflow.update
     def decide(self, approved: bool) -> None:
         if self.pending is None:
@@ -97,8 +91,6 @@ class HumanInTheLoopWorkflow:
         # redone after the restart must find the decision already recorded.
         call = self.call_key(self.pending.tool_name, self.pending.tool_input)
         self.decisions[call] = approved
-
-    # @@@SNIPEND
 
     @decide.validator
     def validate_decide(self, approved: bool) -> None:

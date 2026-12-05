@@ -9,12 +9,9 @@ from temporalio.contrib.workflow_streams import WorkflowStream
 
 @workflow.defn
 class StreamingWorkflow:
-    # @@@SNIPSTART python-claude-agent-sdk-streaming-topic
     @workflow.init
     def __init__(self, prompt: str) -> None:
         self.stream = WorkflowStream()
-
-    # @@@SNIPEND
 
     @workflow.run
     async def run(self, prompt: str) -> str:
@@ -30,9 +27,7 @@ class StreamingWorkflow:
         options = ClaudeAgentOptions(include_partial_messages=True, setting_sources=[])
         client = TemporalClaudeSDKClient(options)
         async with client:
-            # @@@SNIPSTART python-claude-agent-sdk-streaming-transport
             await client.query(prompt, query_context="events")
-            # @@@SNIPEND
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):

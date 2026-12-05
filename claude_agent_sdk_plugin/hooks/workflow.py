@@ -13,7 +13,6 @@ from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
 from temporalio.exceptions import ApplicationError
 
 
-# @@@SNIPSTART python-claude-agent-sdk-hooks-callback
 @activity.defn
 async def audit_command(command: str) -> None:
     activity.logger.info("Blocked Bash command: %s", command)
@@ -41,9 +40,6 @@ async def check_command(
     }
 
 
-# @@@SNIPEND
-
-
 @workflow.defn
 class HooksWorkflow:
     @workflow.run
@@ -55,20 +51,16 @@ class HooksWorkflow:
         options = ClaudeAgentOptions(
             tools=["Bash"],
             allowed_tools=["Bash"],
-            # @@@SNIPSTART python-claude-agent-sdk-hooks-registration
             hooks={"PreToolUse": [HookMatcher(matcher="Bash", hooks=[check_command])]},
-            # @@@SNIPEND
             setting_sources=[],
         )
 
-        # @@@SNIPSTART python-claude-agent-sdk-hooks-activity-options
         client = TemporalClaudeSDKClient(
             options,
             activity_options={
                 "read": {"schedule_to_start_timeout": timedelta(seconds=60)}
             },
         )
-        # @@@SNIPEND
         async with client:
             await client.query(prompt)
 

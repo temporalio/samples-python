@@ -33,11 +33,9 @@ class TriageTicketWorkflow:
             setting_sources=[],
         )
 
-        # @@@SNIPSTART python-claude-agent-sdk-structured-output-transport
         client = TemporalClaudeSDKClient(options)
         async with client:
             await client.query(prompt)
-            # @@@SNIPEND
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):

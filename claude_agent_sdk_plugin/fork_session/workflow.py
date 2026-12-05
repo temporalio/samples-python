@@ -7,6 +7,7 @@ from claude_agent_sdk import (
 )
 from temporalio import workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
+from temporalio.exceptions import ApplicationError
 
 
 @dataclass
@@ -30,25 +31,23 @@ class ForkSessionWorkflow:
             )
         )
 
-    def options(self, fork_from: str | None = None) -> ClaudeAgentOptions:
-        """Options that start a new session, or a fork of fork_from if given."""
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str, fork_from: str | None = None) -> Branch:
+        """Answer the prompt, in a fork of fork_from if given."""
+        options = ClaudeAgentOptions(
             setting_sources=[],
             resume=fork_from,
             fork_session=fork_from is not None,
         )
 
-    async def ask(self, prompt: str, fork_from: str | None = None) -> Branch:
-        """Answer the prompt, in a fork of fork_from if given.
-
-        The client redoes the turn if Claude Code or its Worker is lost.
-        """
-        client = TemporalClaudeSDKClient(self.options(fork_from))
+        client = TemporalClaudeSDKClient(options)
         async with client:
             await client.query(prompt)
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
                     return Branch(message.session_id, prompt, message.result or "")
 
         raise RuntimeError("Claude Code ended the turn without a result")

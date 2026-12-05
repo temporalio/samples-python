@@ -47,7 +47,7 @@ temporal workflow update execute \
 
 Each command prints Claude's reply. Send four messages to cross into a new run, then check that Claude remembers.
 
-Each run takes three messages. After the third reply the run is full and hands off to the next one. A message sent in that moment is rejected with `The chat is continuing as new. Send it again.`, so if your fourth message fails, send it again.
+Each run takes three messages. After the third reply the run is full and hands off to the next one.
 
 Once the fourth reply arrives, check:
 

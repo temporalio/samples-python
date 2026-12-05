@@ -10,6 +10,7 @@ from claude_agent_sdk import (
 )
 from temporalio import activity, workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
+from temporalio.exceptions import ApplicationError
 
 
 # @@@SNIPSTART python-claude-agent-sdk-hooks-callback
@@ -49,8 +50,9 @@ class HooksWorkflow:
     async def run(self, task: str) -> str:
         return await self.ask(task)
 
-    def options(self) -> ClaudeAgentOptions:
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str) -> str:
+        """Answer the prompt."""
+        options = ClaudeAgentOptions(
             tools=["Bash"],
             allowed_tools=["Bash"],
             # @@@SNIPSTART python-claude-agent-sdk-hooks-registration
@@ -59,11 +61,9 @@ class HooksWorkflow:
             setting_sources=[],
         )
 
-    async def ask(self, prompt: str) -> str:
-        """Answer the prompt. The client redoes the turn if Claude Code or its Worker is lost."""
         # @@@SNIPSTART python-claude-agent-sdk-hooks-activity-options
         client = TemporalClaudeSDKClient(
-            self.options(),
+            options,
             activity_options={
                 "read": {"schedule_to_start_timeout": timedelta(seconds=60)}
             },
@@ -74,6 +74,9 @@ class HooksWorkflow:
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        raise ApplicationError(message.result or "")
+
                     return message.result or ""
 
         raise RuntimeError("Claude Code ended the turn without a result")

@@ -1,7 +1,6 @@
-import asyncio
 from dataclasses import dataclass
 
-from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 from temporalio import workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
 from temporalio.exceptions import ApplicationError
@@ -11,7 +10,6 @@ from temporalio.exceptions import ApplicationError
 class ChatInput:
     session_id: str | None = None
     turns_per_run: int = 3
-    reply_id: str | None = None  # The session's last reply, to continue from
 
 
 @workflow.defn
@@ -20,74 +18,44 @@ class ChatWorkflow:
     def __init__(self, input: ChatInput) -> None:
         self.session_id = input.session_id
         self.turns_per_run = input.turns_per_run
-        self.reply_id = input.reply_id
         self.turns = 0
         self.ended = False
-        self.client = self.new_client()
+        self.client = TemporalClaudeSDKClient(
+            ClaudeAgentOptions(setting_sources=[], resume=input.session_id)
+        )
         self.connected = False
-        self.lock = asyncio.Lock()
 
     @workflow.run
     async def run(self, input: ChatInput) -> None:
         await workflow.wait_condition(self.run_is_done)
-
         await self.client.disconnect()
 
         if self.ended:
             return
 
-        workflow.continue_as_new(
-            ChatInput(self.session_id, self.turns_per_run, self.reply_id)
-        )
-
-    def new_client(self) -> TemporalClaudeSDKClient:
-        """A client that starts a new session, or continues this one after its last reply."""
-        options = ClaudeAgentOptions(
-            setting_sources=[],
-            resume=self.session_id,  # None starts a new session.
-            resume_session_at=self.reply_id,
-        )
-
-        # The default SubprocessConnector keeps session files on the Worker host,
-        # so only that host can resume. With Workers on several hosts, pass
-        # activity_options={"reserve": {"task_queue": ...}} with a task queue
-        # only that host polls.
-        return TemporalClaudeSDKClient(options)
+        workflow.continue_as_new(ChatInput(self.session_id, self.turns_per_run))
 
     @workflow.update
     async def send_message(self, message: str) -> str:
-        """Answer the message in the session. The client redoes the turn if Claude Code or its Worker is lost."""
+        """Answer the message in the session."""
         self.turns += 1
 
-        # One turn at a time, so each message gets its own reply.
-        async with self.lock:
-            if not self.connected:
-                await self.client.connect()
-                self.connected = True
+        if not self.connected:
+            await self.client.connect()
+            self.connected = True
 
-            await self.client.query(message)
+        await self.client.query(message)
 
-            reply_id = None  # The latest top-level reply's in this turn
-            async for response in self.client.receive_response():
-                if (
-                    isinstance(response, AssistantMessage)
-                    and response.parent_tool_use_id is None
-                ):
-                    reply_id = response.uuid
-                elif isinstance(response, ResultMessage):
-                    self.session_id = response.session_id
-                    self.reply_id = reply_id or self.reply_id
-                    return response.result or "\n".join(response.errors or [])
+        async for response in self.client.receive_response():
+            if isinstance(response, ResultMessage):
+                self.session_id = response.session_id
 
-            raise RuntimeError("Claude Code ended the turn without a result")
+                if response.is_error:
+                    raise ApplicationError(response.result or "")
 
-    @send_message.validator
-    def validate_send_message(self, message: str) -> None:
-        if self.ended:
-            raise ApplicationError("The conversation has ended")
+                return response.result or ""
 
-        if self.run_is_full():
-            raise ApplicationError("The chat is continuing as new. Send it again.")
+        raise RuntimeError("Claude Code ended the turn without a result")
 
     @workflow.signal
     def end_conversation(self) -> None:

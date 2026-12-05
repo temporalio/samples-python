@@ -25,7 +25,6 @@ from claude_agent_sdk_plugin.human_in_the_loop.workflow import (
 )
 from claude_agent_sdk_plugin.multi_agent.run_worker import (
     BRIEFING,
-    RESEARCH_NOTES,
 )
 from claude_agent_sdk_plugin.multi_agent.workflow import MultiAgentWorkflow
 from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
@@ -199,10 +198,7 @@ async def test_multi_agent(client: Client, monkeypatch: pytest.MonkeyPatch) -> N
                 task_queue=task_queue("multi_agent"),
             )
         )
-    assert briefing.result == f"Final briefing: {BRIEFING}"
-    assert briefing.messages_by_agent["researcher"] == [RESEARCH_NOTES]
-    assert briefing.messages_by_agent["writer"] == [BRIEFING]
-    assert briefing.messages_by_agent["coordinator"][-1] == briefing.result
+    assert briefing == f"Final briefing: {BRIEFING}"
 
 
 async def test_agent_chat(client: Client, monkeypatch: pytest.MonkeyPatch) -> None:

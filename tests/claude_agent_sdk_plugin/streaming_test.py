@@ -7,6 +7,7 @@ from temporalio.contrib.workflow_streams import WorkflowStreamClient
 from temporalio.worker import Replayer, Worker
 
 from claude_agent_sdk_plugin.offline import scripted_api
+from claude_agent_sdk_plugin.streaming.connection_hooks import PublishStreamEvents
 from claude_agent_sdk_plugin.streaming.workflow import StreamingWorkflow
 
 CHUNKS = ["One. ", "Two. ", "Three. ", "Four. ", "Five."]
@@ -30,7 +31,7 @@ async def test_subscriber_receives_deltas_in_order(client: Client) -> None:
             client,
             task_queue=task_queue,
             workflows=[StreamingWorkflow],
-            plugins=[ClaudeAgentSDKPlugin()],
+            plugins=[ClaudeAgentSDKPlugin(connection_hooks=PublishStreamEvents)],
         ):
             handle = await start(client, task_queue)
             stream = WorkflowStreamClient.create(client, handle.id)
@@ -55,7 +56,7 @@ async def test_completes_without_subscriber(client: Client) -> None:
             client,
             task_queue=task_queue,
             workflows=[StreamingWorkflow],
-            plugins=[ClaudeAgentSDKPlugin()],
+            plugins=[ClaudeAgentSDKPlugin(connection_hooks=PublishStreamEvents)],
         ):
             handle = await start(client, task_queue)
             result = await asyncio.wait_for(handle.result(), timeout=60)

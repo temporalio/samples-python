@@ -8,7 +8,6 @@ from temporalio.worker import Replayer, Worker
 from claude_agent_sdk_plugin.multi_agent.run_worker import (
     BRIEFING,
     OFFLINE_ANSWERS,
-    RESEARCH_NOTES,
 )
 from claude_agent_sdk_plugin.multi_agent.workflow import MultiAgentWorkflow
 from claude_agent_sdk_plugin.offline import scripted_api
@@ -34,10 +33,7 @@ async def test_coordinator_delegates_to_both_subagents(client: Client) -> None:
             )
             briefing = await handle.result()
 
-    assert briefing.result == f"Final briefing: {BRIEFING}"
-    assert briefing.messages_by_agent["researcher"] == [RESEARCH_NOTES]
-    assert briefing.messages_by_agent["writer"] == [BRIEFING]
-    assert briefing.messages_by_agent["coordinator"][-1] == briefing.result
+    assert briefing == f"Final briefing: {BRIEFING}"
 
     assert api.asked == [
         "short briefing on this topic",

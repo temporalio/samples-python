@@ -24,7 +24,7 @@ from claude_agent_sdk_plugin.human_in_the_loop.workflow import (
     HumanInTheLoopWorkflow,
     ToolRequest,
 )
-from claude_agent_sdk_plugin.offline import ScriptedApi, scripted_api
+from claude_agent_sdk_plugin.offline import ScriptedApi, scripted_api, tool_use
 
 TASK = "Create hello.txt with a greeting."
 
@@ -157,4 +157,56 @@ async def test_decision_survives_a_worker_restart(
             assert await result == "Created hello.txt."
     assert (workspace / "hello.txt").read_text() == "Hello from Claude Code\n"
     assert api.asked.count("hello.txt") == 2
+    await assert_replays(handle)
+
+
+async def test_decision_survives_a_redo_that_rewords_the_command(
+    client: Client, workspace: Path
+) -> None:
+    """A redone turn can describe the same Bash command in other words; it isn't asked again."""
+    task_queue = f"claude-agent-sdk-human-in-the-loop-{uuid.uuid4()}"
+    descriptions = iter(
+        ["Write a greeting to hello.txt", "Create hello.txt containing a greeting"]
+    )
+
+    def call_bash(_: dict) -> dict:
+        return tool_use(
+            TOOL_USE_ID,
+            "Bash",
+            command="echo 'Hello from Claude Code' > hello.txt",
+            description=next(descriptions),
+        )
+
+    answers = {**OFFLINE_ANSWERS, "hello.txt": call_bash}
+
+    def worker() -> Worker:
+        return Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[HumanInTheLoopWorkflow],
+            plugins=[ClaudeAgentSDKPlugin()],
+        )
+
+    with scripted_api(answers):
+        async with worker():
+            handle = await client.start_workflow(
+                HumanInTheLoopWorkflow.run,
+                TASK,
+                id=f"human-in-the-loop-{uuid.uuid4()}",
+                task_queue=task_queue,
+            )
+            await wait_for_request(handle)
+
+        decision = asyncio.create_task(
+            handle.execute_update(HumanInTheLoopWorkflow.decide, True)
+        )
+        async with worker():
+            await decision
+            result = asyncio.create_task(handle.result())
+            while not result.done():
+                pending = await handle.query(HumanInTheLoopWorkflow.pending_tool_calls)
+                assert pending is None
+                await asyncio.sleep(0.2)
+            assert await result == "Created hello.txt."
+    assert (workspace / "hello.txt").read_text() == "Hello from Claude Code\n"
     await assert_replays(handle)

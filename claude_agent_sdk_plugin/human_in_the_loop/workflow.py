@@ -96,7 +96,13 @@ class HumanInTheLoopWorkflow:
     # @@@SNIPSTART python-claude-agent-sdk-human-in-the-loop-approval
     @staticmethod
     def call_key(tool_name: str, tool_input: dict[str, Any]) -> str:
-        """The key a decision is remembered under: the same call asks the same question."""
+        """The key a decision is remembered under: the same call asks the same question.
+
+        Bash's ``description`` is the model's own summary of the command, so a redone
+        turn can word it differently. It's left out, so the same command isn't asked again.
+        """
+        if tool_name == "Bash":
+            tool_input = {k: v for k, v in tool_input.items() if k != "description"}
         return json.dumps([tool_name, tool_input], sort_keys=True)
 
     async def ask_human(

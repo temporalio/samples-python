@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from claude_agent_sdk import (
     ClaudeAgentOptions,
     ResultMessage,
@@ -12,6 +14,29 @@ PLUGIN_DIR = "/home/agent/plugins/haiku-writer"
 
 # Claude Code names plugin MCP tools mcp__plugin_<plugin>_<server>__<tool>.
 COUNT_SYLLABLES = "mcp__plugin_haiku-writer_syllables__count_syllables"
+
+PREPARE_SANDBOX = "prepare-sandbox"
+SAVE_TRANSCRIPT = "save-transcript"
+
+
+# @@@SNIPSTART python-claude-agent-sdk-transport-hooks-workflow
+async def prepare_sandbox(task_queue: str) -> None:
+    await workflow.execute_activity(
+        PREPARE_SANDBOX,
+        task_queue=task_queue,
+        start_to_close_timeout=timedelta(minutes=5),
+    )
+
+
+async def save_transcript(task_queue: str) -> None:
+    await workflow.execute_activity(
+        SAVE_TRANSCRIPT,
+        task_queue=task_queue,
+        start_to_close_timeout=timedelta(minutes=1),
+    )
+
+
+# @@@SNIPEND
 
 
 @workflow.defn
@@ -31,7 +56,12 @@ class PluginWithCustomTransportWorkflow:
             setting_sources=[],
         )
 
-        client = TemporalClaudeSDKClient(options)
+        # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-client
+        client = TemporalClaudeSDKClient(
+            options,
+            hooks={"before_connect": prepare_sandbox, "after_turn": save_transcript},
+        )
+        # @@@SNIPEND
         async with client:
             await client.query(prompt)
 

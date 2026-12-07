@@ -1,6 +1,8 @@
 import json
 import os
+import shutil
 import sys
+import tarfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.connector import (
     PROXY_MANAGED_KEY,
     SandboxConnector,
 )
+from claude_agent_sdk_plugin.plugin_with_custom_transport.hooks import SandboxHooks
 from claude_agent_sdk_plugin.plugin_with_custom_transport.run_worker import (
     HAIKU,
     LOCAL_PLUGIN_DIR,
@@ -125,9 +128,10 @@ def tool_result(request: dict[str, Any], tool_use_id: str) -> dict[str, Any]:
 
 
 async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
-    client: Client, fake_sbx: Path
+    client: Client, fake_sbx: Path, tmp_path: Path
 ) -> None:
     task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "transcripts")
     with scripted_api(OFFLINE_ANSWERS) as api:
         os.environ["ANTHROPIC_API_KEY"] = SECRET
         async with Worker(
@@ -136,7 +140,8 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
             workflows=[PluginWithCustomTransportWorkflow],
             plugins=[
                 ClaudeAgentSDKPlugin(
-                    connector=SandboxConnector(uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR})
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_transcript],
                 )
             ],
         ):
@@ -184,6 +189,12 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     secrets = [json.loads(line) for line in (fake_sbx / "secrets.jsonl").open()]
     assert [name, SECRET] in secrets
 
+    # The after_turn hook saved the session's transcript outside the sandbox.
+    saved = tmp_path / "transcripts" / f"{name}.tar"
+    assert saved.exists()
+    with tarfile.open(saved) as archive:
+        assert any(m.name.endswith(".jsonl") for m in archive.getmembers())
+
     # The sandbox outlives the Workflow, for the user to remove.
     assert (fake_sbx / "sandboxes" / name).exists()
     assert not any(call[0] == "rm" for call in calls)
@@ -193,3 +204,42 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     await Replayer(
         workflows=[PluginWithCustomTransportWorkflow], plugins=[ClaudeAgentSDKPlugin()]
     ).replay_workflow(history)
+
+
+async def test_a_new_sandbox_starts_with_the_saved_transcript(
+    client: Client, fake_sbx: Path, tmp_path: Path
+) -> None:
+    task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    workflow_id = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "transcripts")
+    with scripted_api(OFFLINE_ANSWERS):
+        async with Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[PluginWithCustomTransportWorkflow],
+            plugins=[
+                ClaudeAgentSDKPlugin(
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_transcript],
+                )
+            ],
+        ):
+            await client.execute_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku about durable execution.",
+                id=workflow_id,
+                task_queue=task_queue,
+            )
+
+            [sandbox] = (fake_sbx / "sandboxes").iterdir()
+            shutil.rmtree(sandbox)
+
+            await client.execute_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku about durable execution.",
+                id=workflow_id,
+                task_queue=task_queue,
+            )
+
+    [restored] = (fake_sbx / "sandboxes").iterdir()
+    assert any((restored / "home/agent/.claude/projects").rglob("*.jsonl"))

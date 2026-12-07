@@ -4,7 +4,6 @@ import os
 import re
 import tarfile
 import uuid
-from collections.abc import Mapping
 
 from claude_agent_sdk import (
     CLIConnectionError,
@@ -77,29 +76,11 @@ def tar(directory: str) -> bytes:
 
 
 class SandboxConnector:
-    def __init__(self, uploads: Mapping[str, str] | None = None) -> None:
-        """Run Claude Code in a Docker Sandbox.
-
-        Args:
-            uploads: Directories on the Worker to copy into each sandbox, by
-                their path in the sandbox.
-        """
-        self.uploads = dict(uploads or {})
-
     async def connect(self, request: ConnectActivityInput) -> Transport:
         if request.user is not None:
             raise CLIConnectionError("Claude Code runs as the sandbox's agent user")
 
-        # One sandbox per Workflow, outliving the Worker and the Workflow, so a retried launch, or
-        # a client that resumes the session after its Worker went away, finds the
-        # session and the workspace in it.
-        # sbx keeps sandboxes on the machine that runs it, so a resume only finds
-        # it on the same machine. With Workers on several machines, pass
-        # activity_options={"connect": {"task_queue": ...}} with a task queue
-        # only one machine polls.
         name = sandbox_name()
-        if name not in (await sbx("ls", "-q")).decode().split():
-            await sbx("create", "--name", name, "--no-progress", "claude")
 
         # "**" also reaches every port on the Worker's host through
         # host.docker.internal. Narrow it if that host runs services the agent
@@ -119,12 +100,6 @@ class SandboxConnector:
                 name,
                 "--force",
                 input=key.encode(),
-            )
-
-        for path, directory in self.uploads.items():
-            script = 'mkdir -p "$1" && tar -x -C "$1"'
-            await sbx(
-                "exec", "-i", name, "sh", "-c", script, "sh", path, input=tar(directory)
             )
 
         env_flags = [

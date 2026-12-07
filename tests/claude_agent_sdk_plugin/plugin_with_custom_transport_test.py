@@ -131,7 +131,7 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     client: Client, fake_sbx: Path, tmp_path: Path
 ) -> None:
     task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
-    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "transcripts")
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
     with scripted_api(OFFLINE_ANSWERS) as api:
         os.environ["ANTHROPIC_API_KEY"] = SECRET
         async with Worker(
@@ -141,7 +141,7 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
             plugins=[
                 ClaudeAgentSDKPlugin(
                     connector=SandboxConnector(),
-                    hook_activities=[hooks.prepare_sandbox, hooks.save_transcript],
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
                 )
             ],
         ):
@@ -189,11 +189,14 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     secrets = [json.loads(line) for line in (fake_sbx / "secrets.jsonl").open()]
     assert [name, SECRET] in secrets
 
-    # The after_turn hook saved the session's transcript outside the sandbox.
-    saved = tmp_path / "transcripts" / f"{name}.tar"
-    assert saved.exists()
+    # The after_turn hook saved the session's transcript and the workspace outside the sandbox.
+    saved = tmp_path / "storage" / f"{name}.tar"
     with tarfile.open(saved) as archive:
-        assert any(m.name.endswith(".jsonl") for m in archive.getmembers())
+        names = archive.getnames()
+    assert any(
+        n.startswith(".claude/projects/") and n.endswith(".jsonl") for n in names
+    )
+    assert "workspace" in names
 
     # The sandbox outlives the Workflow, for the user to remove.
     assert (fake_sbx / "sandboxes" / name).exists()
@@ -206,12 +209,20 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     ).replay_workflow(history)
 
 
-async def test_a_new_sandbox_starts_with_the_saved_transcript(
+async def test_a_new_sandbox_starts_with_the_saved_transcript_and_workspace(
     client: Client, fake_sbx: Path, tmp_path: Path
 ) -> None:
     task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
     workflow_id = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
-    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "transcripts")
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
+    sandbox = (
+        fake_sbx
+        / "sandboxes"
+        / f"claude-sandbox-{uuid.uuid5(uuid.NAMESPACE_URL, workflow_id)}"
+    )
+    (sandbox / "home/agent/workspace").mkdir(parents=True)
+    (sandbox / "home/agent/workspace/notes.txt").write_text("kept")
+
     with scripted_api(OFFLINE_ANSWERS):
         async with Worker(
             client,
@@ -220,7 +231,7 @@ async def test_a_new_sandbox_starts_with_the_saved_transcript(
             plugins=[
                 ClaudeAgentSDKPlugin(
                     connector=SandboxConnector(),
-                    hook_activities=[hooks.prepare_sandbox, hooks.save_transcript],
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
                 )
             ],
         ):
@@ -231,7 +242,6 @@ async def test_a_new_sandbox_starts_with_the_saved_transcript(
                 task_queue=task_queue,
             )
 
-            [sandbox] = (fake_sbx / "sandboxes").iterdir()
             shutil.rmtree(sandbox)
 
             await client.execute_workflow(
@@ -241,5 +251,5 @@ async def test_a_new_sandbox_starts_with_the_saved_transcript(
                 task_queue=task_queue,
             )
 
-    [restored] = (fake_sbx / "sandboxes").iterdir()
-    assert any((restored / "home/agent/.claude/projects").rglob("*.jsonl"))
+    assert any((sandbox / "home/agent/.claude/projects").rglob("*.jsonl"))
+    assert (sandbox / "home/agent/workspace/notes.txt").read_text() == "kept"

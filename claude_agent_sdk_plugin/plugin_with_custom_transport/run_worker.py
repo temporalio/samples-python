@@ -22,7 +22,7 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
 # connector copies the whole directory into each sandbox before Claude Code starts.
 LOCAL_PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "haiku-writer")
 
-TRANSCRIPTS_DIR = Path(tempfile.gettempdir()) / "claude-sandbox-transcripts"
+STORAGE_DIR = Path(tempfile.gettempdir()) / "claude-sandbox-storage"
 
 HAIKU = "Workers fall and rise\nhistory remembers all\nthe work carries on"
 
@@ -39,11 +39,11 @@ async def main() -> None:
     with offline_api_without_key(OFFLINE_ANSWERS):
         # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-worker
         hooks = SandboxHooks(
-            uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR}, transcripts=TRANSCRIPTS_DIR
+            uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR}, storage=STORAGE_DIR
         )
         plugin = ClaudeAgentSDKPlugin(
             connector=SandboxConnector(),
-            hook_activities=[hooks.prepare_sandbox, hooks.save_transcript],
+            hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
         )
         # @@@SNIPEND
         worker = Worker(

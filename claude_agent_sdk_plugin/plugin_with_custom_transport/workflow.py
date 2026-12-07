@@ -16,7 +16,7 @@ PLUGIN_DIR = "/home/agent/plugins/haiku-writer"
 COUNT_SYLLABLES = "mcp__plugin_haiku-writer_syllables__count_syllables"
 
 PREPARE_SANDBOX = "prepare-sandbox"
-SAVE_TRANSCRIPT = "save-transcript"
+SAVE_SANDBOX = "save-sandbox"
 
 
 # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-workflow
@@ -28,9 +28,9 @@ async def prepare_sandbox(task_queue: str) -> None:
     )
 
 
-async def save_transcript(task_queue: str) -> None:
+async def save_sandbox(task_queue: str) -> None:
     await workflow.execute_activity(
-        SAVE_TRANSCRIPT,
+        SAVE_SANDBOX,
         task_queue=task_queue,
         start_to_close_timeout=timedelta(minutes=1),
     )
@@ -59,7 +59,7 @@ class PluginWithCustomTransportWorkflow:
         # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-client
         client = TemporalClaudeSDKClient(
             options,
-            hooks={"before_connect": prepare_sandbox, "after_turn": save_transcript},
+            hooks={"before_connect": prepare_sandbox, "after_turn": save_sandbox},
         )
         # @@@SNIPEND
         async with client:

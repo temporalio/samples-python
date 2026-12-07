@@ -12,7 +12,7 @@ Prerequisites:
   temporal server start-dev
   ```
 
-The SDK requires Python >= 3.10. You can install Python using uv. For example,
+The SDK requires Python >= 3.11. You can install Python using uv. For example,
 
     uv python install 3.13
 
@@ -60,6 +60,7 @@ Some examples require extra dependencies. See each sample's directory for specif
   * [hello update](hello/hello_update.py) - Send a request to and a response from a client to a workflow execution.
 <!-- Keep this list in alphabetical order -->
 * [activity_worker](activity_worker) - Use Python activities from a workflow in another language.
+* [arize_tracing](arize_tracing) - Trace Temporal workflows and OpenAI Agents in Arize Phoenix or Arize AX with the OpenTelemetry plugin and OpenInference.
 * [batch_sliding_window](batch_sliding_window) - Batch processing with a sliding window of child workflows.
 * [bedrock](bedrock) - Orchestrate a chatbot with Amazon Bedrock.
 * [bedrock_agentcore/strands_agent](bedrock_agentcore/strands_agent) - Run a AWS Strands Agent with Temporal Plugin on AgentCore Worker.
@@ -90,6 +91,8 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [message_passing/introduction](message_passing/introduction/) - Introduction to queries, signals, and updates.
 * [message_passing/safe_message_handlers](message_passing/safe_message_handlers/) - Safely handling updates and signals.
 * [message_passing/update_with_start/lazy_initialization](message_passing/update_with_start/lazy_initialization/) - Use update-with-start to update a Shopping Cart, starting it if it does not exist.
+* [microsoft_agent_framework_plugin](microsoft_agent_framework_plugin) - Run Microsoft Agent Framework agents as durable Temporal Workflows (model calls, tools, MCP, approvals, streaming, Continue-As-New).
+* [nemo_relay_plugin](nemo_relay_plugin) - Record a Workflow run as one NVIDIA NeMo Relay trace, and wait for a person's approval when a Relay guardrail asks for one (LangGraph, OpenAI Agents SDK, NVIDIA NIM).
 * [nexus_cancel](nexus_cancel) - Fan out concurrent Nexus operations, take the first result, and cancel the rest.
 * [nexus_messaging](nexus_messaging): Demonstrates how to send signal, update and query messages through Nexus.
   This contains two samples, one sending messages to an existing workflow and a second that creates a workflow through Nexus
@@ -97,6 +100,7 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [nexus_messaging_temporal_operation](nexus_messaging_temporal_operation): Demonstrates how to send signal, update and query messages through Nexus.
   This version uses `@nexus.temporal_operation` to allow Nexus operation handlers to either return a synchronous result or start a Workflow as the async backing operation.
 * [nexus_multiple_args](nexus_multiple_args) - Map a Nexus operation to a handler workflow that takes multiple arguments.
+* [nexus_serialization_context](nexus_serialization_context) - Select encryption keys and compression by endpoint for synchronous and workflow-backed asynchronous Nexus operations.
 * [nexus_standalone_activity](nexus_standalone_activity) - Back a Nexus operation with a standalone Activity.
 * [nexus_standalone_operations](nexus_standalone_operations) - Execute Nexus operations directly from client code,
 without wrapping them in a workflow.
@@ -126,3 +130,7 @@ without wrapping them in a workflow.
 To run the tests:
 
     uv run poe test
+
+External Storage tests run in a separate environment:
+
+    uv run poe test-external-storage

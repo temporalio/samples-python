@@ -1,5 +1,6 @@
 import asyncio
 import multiprocessing
+import os
 import sys
 from typing import AsyncGenerator
 
@@ -7,6 +8,11 @@ import pytest
 import pytest_asyncio
 from temporalio.client import Client
 from temporalio.testing import WorkflowEnvironment
+
+# Disable LiteLLM's process-wide asyncio logging filter before any sample imports
+# LiteLLM. Otherwise it imports modules inside Workflow sandboxes, including replays.
+os.environ["LITELLM_DISABLE_REDACT_SECRETS"] = "true"
+
 
 # Due to https://github.com/python/cpython/issues/77906, multiprocessing on
 # macOS starting with Python 3.8 has changed from "fork" to "spawn". For

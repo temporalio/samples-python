@@ -125,6 +125,10 @@ verified against Langfuse by this sample):
 | Prompt/completion content | ✅ by default | Requires `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental` and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only` |
 | GENERATION span name | `ChatCompletion` | `chat <model>` |
 
+With OpenAI Python 3, `openai-v2` instrumentation omits `server.address` and
+`server.port` from `chat` spans because it does not recognize `httpx2.URL`.
+See [opentelemetry-python-contrib#4953](https://github.com/open-telemetry/opentelemetry-python-contrib/issues/4953).
+
 ## Operational notes
 
 - Langfuse's OTLP endpoint is HTTP-only — this sample uses

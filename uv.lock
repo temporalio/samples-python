@@ -4805,7 +4805,7 @@ dsl = [
 ]
 encryption = [
     { name = "aiohttp", specifier = ">=3.13.3,<4" },
-    { name = "cryptography", specifier = ">=41.0.5" },
+    { name = "cryptography", specifier = ">=48.0.0" },
 ]
 external-storage = [
     { name = "aioboto3", specifier = ">=15.1.0,<15.2" },

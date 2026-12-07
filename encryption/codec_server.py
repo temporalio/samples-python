@@ -1,3 +1,4 @@
+import argparse
 from functools import partial
 from typing import Awaitable, Callable, Iterable, List
 
@@ -6,9 +7,10 @@ from google.protobuf import json_format
 from temporalio.api.common.v1 import Payload, Payloads
 
 from encryption.codec import EncryptionCodec
+from encryption.post_quantum_codec import PostQuantumEncryptionCodec
 
 
-def build_codec_server() -> web.Application:
+def build_codec_server(post_quantum: bool = False) -> web.Application:
     # Cors handler
     async def cors_options(req: web.Request) -> web.Response:
         resp = web.Response()
@@ -36,7 +38,7 @@ def build_codec_server() -> web.Application:
         return resp
 
     # Build app
-    codec = EncryptionCodec()
+    codec = PostQuantumEncryptionCodec() if post_quantum else EncryptionCodec()
     app = web.Application()
     app.add_routes(
         [
@@ -49,4 +51,11 @@ def build_codec_server() -> web.Application:
 
 
 if __name__ == "__main__":
-    web.run_app(build_codec_server(), host="127.0.0.1", port=8081)
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--post-quantum",
+        action="store_true",
+        help="Use the ML-KEM-768 + AES-256-GCM codec instead of plain AES-256-GCM",
+    )
+    args = parser.parse_args()
+    web.run_app(build_codec_server(args.post_quantum), host="127.0.0.1", port=8081)

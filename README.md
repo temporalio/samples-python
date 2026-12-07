@@ -73,7 +73,7 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [deepagents_plugin](deepagents_plugin) - Make LangChain Deep Agents durable: each LLM/tool/backend call becomes a Temporal Activity while the agent loop replays in the Workflow.
 * [dsl](dsl) - DSL workflow that executes steps defined in a YAML file.
 * [eager_wf_start](eager_wf_start) - Run a workflow using Eager Workflow Start
-* [encryption](encryption) - Apply end-to-end encryption for all input/output.
+* [encryption](encryption) - Apply end-to-end encryption for all input/output, with an optional post-quantum (ML-KEM) variant.
 * [env_config](env_config) - Load client configuration from TOML files with programmatic overrides.
 * [external_storage](external_storage) - Offload large payloads to S3-compatible object storage, plus a codec server for the Web UI and CLI.
 * [external_storage_redis](external_storage_redis) - Redis driver for external storage

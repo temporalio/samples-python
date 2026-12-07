@@ -4,9 +4,6 @@ from dataclasses import dataclass
 
 from temporalio import workflow
 
-with workflow.unsafe.imports_passed_through():
-    from temporalio.nexus import notifications
-
 
 @dataclass
 class RecordCompletionInput:
@@ -20,9 +17,7 @@ class RecordCompletionWorkflow:
     """Durable record of a completion callback."""
 
     @workflow.run
-    async def run(
-        self, input: RecordCompletionInput
-    ) -> notifications.OnCompleteResponse:
+    async def run(self, input: RecordCompletionInput) -> None:
         if input.error is None:
             workflow.logger.info(
                 "Operation %s succeeded: %s", input.operation_id, input.message
@@ -31,4 +26,3 @@ class RecordCompletionWorkflow:
             workflow.logger.info(
                 "Operation %s failed: %s", input.operation_id, input.error
             )
-        return notifications.OnCompleteResponse()

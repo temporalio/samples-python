@@ -34,9 +34,10 @@ class GreetingCompletionHandler:
             record = RecordCompletionInput(operation_id, error=str(input.result.value))
         # Hand the outcome to a workflow so it's processed durably.
         # USE_EXISTING reuses the running workflow if the callback is redelivered.
-        return await client.start_workflow(
+        await client.start_workflow(
             RecordCompletionWorkflow.run,
             record,
             id=f"on-complete-{operation_id}",
             id_conflict_policy=WorkflowIDConflictPolicy.USE_EXISTING,
         )
+        return nexus.TemporalOperationResult.sync(notifications.OnCompleteResponse())

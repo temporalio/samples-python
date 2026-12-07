@@ -3,18 +3,14 @@
 from datetime import timedelta
 
 import nexusrpc.handler
-from temporalio import activity, nexus
+from temporalio import nexus
 
+from nexus_completion_callbacks.handler.activities import create_greeting
 from nexus_completion_callbacks.service import (
     GreetingInput,
     GreetingOutput,
     GreetingService,
 )
-
-
-@activity.defn
-async def create_greeting(input: GreetingInput) -> GreetingOutput:
-    return GreetingOutput(message=f"Hello, {input.name}!")
 
 
 @nexusrpc.handler.service_handler(service=GreetingService)

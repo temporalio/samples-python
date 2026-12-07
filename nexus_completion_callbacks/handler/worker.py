@@ -7,10 +7,8 @@ from temporalio.client import Client
 from temporalio.envconfig import ClientConfig
 from temporalio.worker import Worker
 
-from nexus_completion_callbacks.handler.service_handler import (
-    GreetingServiceHandler,
-    create_greeting,
-)
+from nexus_completion_callbacks.handler.activities import create_greeting
+from nexus_completion_callbacks.handler.service_handler import GreetingServiceHandler
 
 TASK_QUEUE = "nexus-handler-task-queue"
 

@@ -10,10 +10,11 @@ The APIs used by this sample are experimental and may be subject to breaking cha
 
 ### Sample structure
 
-- [service.py](./service.py) defines the Nexus service shared by caller and handler.
+- [service.py](./service.py) defines the Nexus services shared by caller and handler.
 - [handler](./handler) runs in the handler namespace:
   - [service_handler.py](./handler/service_handler.py) implements the operation, backed
     by a standalone Activity.
+  - [activities.py](./handler/activities.py) defines that Activity.
   - [worker.py](./handler/worker.py) hosts the Nexus handler and Activity.
 - [caller](./caller) runs in the caller namespace:
   - [starter.py](./caller/starter.py) starts the Nexus operation with

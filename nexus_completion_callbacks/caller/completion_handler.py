@@ -1,7 +1,5 @@
 """On-complete operation that receives the outcome of a standalone Nexus operation."""
 
-from dataclasses import dataclass
-
 import nexusrpc.handler
 from temporalio import nexus
 from temporalio.common import WorkflowIDConflictPolicy
@@ -11,17 +9,14 @@ from nexus_completion_callbacks.caller.workflows import (
     RecordCompletionInput,
     RecordCompletionWorkflow,
 )
-from nexus_completion_callbacks.service import GreetingOutput
+from nexus_completion_callbacks.service import (
+    CallbackContext,
+    GreetingCompletionService,
+    GreetingOutput,
+)
 
 
-@dataclass
-class CallbackContext:
-    """Source context the caller attaches to the completion callback."""
-
-    operation_id: str
-
-
-@nexusrpc.handler.service_handler(name="GreetingCompletionService")
+@nexusrpc.handler.service_handler(service=GreetingCompletionService)
 class GreetingCompletionHandler:
     @nexus.temporal_operation
     async def on_complete(

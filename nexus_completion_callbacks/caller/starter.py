@@ -8,12 +8,10 @@ from temporalio import nexus
 from temporalio.client import Client
 from temporalio.envconfig import ClientConfig
 
-from nexus_completion_callbacks.caller.completion_handler import (
-    CallbackContext,
-    GreetingCompletionHandler,
-)
 from nexus_completion_callbacks.caller.completion_worker import COMPLETION_TASK_QUEUE
 from nexus_completion_callbacks.service import (
+    CallbackContext,
+    GreetingCompletionService,
     GreetingInput,
     GreetingService,
 )
@@ -38,7 +36,7 @@ async def main() -> None:
         schedule_to_close_timeout=timedelta(seconds=10),
         completion_callbacks=[
             nexus.create_completion_callback(
-                operation=GreetingCompletionHandler.on_complete,
+                operation=GreetingCompletionService.on_complete,
                 task_queue=COMPLETION_TASK_QUEUE,
                 source_context=CallbackContext(operation_id=operation_id),
             )

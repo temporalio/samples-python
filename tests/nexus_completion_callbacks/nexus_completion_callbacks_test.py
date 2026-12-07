@@ -8,18 +8,17 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from nexus_completion_callbacks.caller.completion_handler import (
-    CallbackContext,
     GreetingCompletionHandler,
 )
 from nexus_completion_callbacks.caller.workflows import (
     RecordCompletionInput,
     RecordCompletionWorkflow,
 )
-from nexus_completion_callbacks.handler.service_handler import (
-    GreetingServiceHandler,
-    create_greeting,
-)
+from nexus_completion_callbacks.handler.activities import create_greeting
+from nexus_completion_callbacks.handler.service_handler import GreetingServiceHandler
 from nexus_completion_callbacks.service import (
+    CallbackContext,
+    GreetingCompletionService,
     GreetingInput,
     GreetingService,
 )
@@ -80,7 +79,7 @@ async def _run_sample(env: WorkflowEnvironment) -> None:
                 schedule_to_close_timeout=timedelta(seconds=10),
                 completion_callbacks=[
                     nexus.create_completion_callback(
-                        operation=GreetingCompletionHandler.on_complete,
+                        operation=GreetingCompletionService.on_complete,
                         task_queue=completion_task_queue,
                         source_context=CallbackContext(operation_id=operation_id),
                     )

@@ -5,7 +5,7 @@ Answer a prompt once, then try several follow-ups at the same time, each in its 
 ## What this shows
 
 - **Branching a conversation.** `fork_session=True` with `resume` starts a new session from a copy of an existing one, as in the Claude Agent SDK.
-- **Session IDs from Claude Code.** The Workflow reads each session's ID from Claude Code's `init` message, including each fork's. If the connection is lost, it resumes that session, or starts it again if Claude Code hadn't yet started it.
+- **Session IDs from Claude Code.** Each branch's session ID comes from its `ResultMessage`. If Claude Code or its Worker is lost, `TemporalClaudeSDKClient` redoes the turn, forking again if the fork hadn't finished.
 - **Forks in parallel.** Each fork is its own Claude Code. The Workflow runs them together with `asyncio.gather`.
 
 ## Run it

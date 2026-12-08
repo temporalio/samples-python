@@ -1,5 +1,7 @@
 import asyncio
 import os
+import tempfile
+from pathlib import Path
 
 from temporalio.claude_agent_sdk import ClaudeAgentSDKPlugin
 from temporalio.client import Client
@@ -9,6 +11,7 @@ from claude_agent_sdk_plugin.offline import Answer, offline_api_without_key, too
 from claude_agent_sdk_plugin.plugin_with_custom_transport.connector import (
     SandboxConnector,
 )
+from claude_agent_sdk_plugin.plugin_with_custom_transport.hooks import SandboxHooks
 from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
     COUNT_SYLLABLES,
     PLUGIN_DIR,
@@ -18,6 +21,8 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
 # The plugin on the Worker. The sandbox starts with a clean filesystem, so the
 # connector copies the whole directory into each sandbox before Claude Code starts.
 LOCAL_PLUGIN_DIR = os.path.join(os.path.dirname(__file__), "haiku-writer")
+
+STORAGE_DIR = Path(tempfile.gettempdir()) / "claude-sandbox-storage"
 
 HAIKU = "Workers fall and rise\nhistory remembers all\nthe work carries on"
 
@@ -32,9 +37,13 @@ async def main() -> None:
     client = await Client.connect(os.environ.get("TEMPORAL_ADDRESS", "localhost:7233"))
 
     with offline_api_without_key(OFFLINE_ANSWERS):
-        # @@@SNIPSTART python-claude-agent-sdk-custom-connector-worker
+        # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-worker
+        hooks = SandboxHooks(
+            uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR}, storage=STORAGE_DIR
+        )
         plugin = ClaudeAgentSDKPlugin(
-            connector=SandboxConnector(uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR})
+            connector=SandboxConnector(),
+            hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
         )
         # @@@SNIPEND
         worker = Worker(

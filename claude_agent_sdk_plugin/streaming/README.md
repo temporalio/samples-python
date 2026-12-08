@@ -6,6 +6,7 @@ Watch Claude's reply appear token by token through a [Workflow Stream](https://d
 
 - **Live output, durable Workflow.** Clients see the text as Claude writes it. The Workflow itself still works with complete messages.
 - **Watching is optional.** The Workflow doesn't wait for anyone to subscribe, and returns the same result either way.
+- **Published on the Worker.** `PublishStreamEvents`, the plugin's connection hooks, publishes each stream event to the topic the query names, before the Workflow gets it.
 ## Run it
 
 All commands run from the repository root. Start a Temporal dev server in a separate terminal:

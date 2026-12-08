@@ -36,6 +36,10 @@ temporal workflow execute \
 
 ## Expected behavior
 
-The result has the final briefing and, under `messages_by_agent`, what each of `coordinator`, `researcher`, and `writer` said. The Workflow also logs each message with its role.
+The result is the coordinator's final briefing. Offline it is always:
 
-Offline, the researcher returns three facts, the writer one sentence, and the coordinator `Final briefing: Temporal keeps your code running through failures.` The script answers the researcher and writer only when it sees their prompts, so those replies show Claude Code really ran each subagent. The grouping by role comes from Claude Code's real messages.
+```text
+Final briefing: Temporal keeps your code running through failures.
+```
+
+Offline, the model's replies are scripted, but the script answers the researcher and the writer only when it sees their prompts, so the briefing shows Claude Code really ran each subagent.

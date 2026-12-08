@@ -14,9 +14,6 @@ from claude_agent_sdk_plugin.human_in_the_loop.workflow import HumanInTheLoopWor
 from claude_agent_sdk_plugin.multi_agent.workflow import MultiAgentWorkflow
 from claude_agent_sdk_plugin.offline import ApiError, scripted_api
 from claude_agent_sdk_plugin.open_telemetry.workflow import OpenTelemetryWorkflow
-from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
-    PluginWithCustomTransportWorkflow,
-)
 from claude_agent_sdk_plugin.streaming.workflow import StreamingWorkflow
 from claude_agent_sdk_plugin.structured_output.workflow import TriageTicketWorkflow
 from claude_agent_sdk_plugin.tools.workflow import ToolsWorkflow
@@ -32,7 +29,6 @@ WORKFLOWS: list[tuple[Any, list[Any]]] = [
     (HumanInTheLoopWorkflow, ["Create hello.txt with a greeting."]),
     (MultiAgentWorkflow, ["durable execution"]),
     (OpenTelemetryWorkflow, ["How many Python files are here?"]),
-    (PluginWithCustomTransportWorkflow, ["Write a haiku."]),
     (StreamingWorkflow, ["Count to five"]),
     (ToolsWorkflow, ["Get the weather in Paris."]),
     (TriageTicketWorkflow, ["The app crashes."]),

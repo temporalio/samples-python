@@ -50,7 +50,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def run_from_remote(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: RunFromRemoteInput,
     ) -> nexus.TemporalOperationResult[str]:
@@ -66,7 +65,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_languages(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguagesInput,
     ) -> nexus.TemporalOperationResult[GetLanguagesOutput]:
@@ -78,7 +76,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -92,7 +89,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def set_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: SetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -106,7 +102,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def approve(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: ApproveInput,
     ) -> nexus.TemporalOperationResult[ApproveOutput]:
@@ -119,7 +114,6 @@ class NexusRemoteGreetingServiceHandler:
     @nexus.temporal_operation
     async def attach_approval_context(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: AttachApprovalContextInput,
     ) -> nexus.TemporalOperationResult[None]:

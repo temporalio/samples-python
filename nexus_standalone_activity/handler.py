@@ -22,7 +22,6 @@ class GreetingServiceHandler:
     @nexus.temporal_operation
     async def greet(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GreetingInput,
     ) -> nexus.TemporalOperationResult[GreetingOutput]:

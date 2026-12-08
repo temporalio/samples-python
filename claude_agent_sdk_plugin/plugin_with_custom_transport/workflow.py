@@ -57,12 +57,11 @@ class PluginWithCustomTransportWorkflow:
         )
 
         # @@@SNIPSTART python-claude-agent-sdk-transport-hooks-client
-        client = TemporalClaudeSDKClient(
+        async with TemporalClaudeSDKClient(
             options,
             hooks={"before_connect": prepare_sandbox, "after_turn": save_sandbox},
-        )
-        # @@@SNIPEND
-        async with client:
+        ) as client:
+            # @@@SNIPEND
             await client.query(prompt)
 
             async for message in client.receive_response():

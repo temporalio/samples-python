@@ -28,12 +28,14 @@ async def main() -> None:
     )
 
     with offline_api_without_key(OFFLINE_ANSWERS):
+        # @@@SNIPSTART python-claude-agent-sdk-worker
         worker = Worker(
             client,
             task_queue="claude-agent-sdk-structured-output",
             workflows=[TriageTicketWorkflow],
             plugins=[ClaudeAgentSDKPlugin()],
         )
+        # @@@SNIPEND
         await worker.run()
 
 

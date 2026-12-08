@@ -55,13 +55,12 @@ class HooksWorkflow:
             setting_sources=[],
         )
 
-        client = TemporalClaudeSDKClient(
+        async with TemporalClaudeSDKClient(
             options,
             activity_options={
                 "read": {"schedule_to_start_timeout": timedelta(seconds=60)}
             },
-        )
-        async with client:
+        ) as client:
             await client.query(prompt)
 
             async for message in client.receive_response():

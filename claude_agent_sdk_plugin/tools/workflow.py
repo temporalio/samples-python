@@ -52,8 +52,7 @@ class ToolsWorkflow:
             setting_sources=[],
         )
 
-        client = TemporalClaudeSDKClient(options)
-        async with client:
+        async with TemporalClaudeSDKClient(options) as client:
             await client.query(prompt)
 
             async for message in client.receive_response():

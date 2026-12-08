@@ -33,9 +33,10 @@ class TriageTicketWorkflow:
             setting_sources=[],
         )
 
-        client = TemporalClaudeSDKClient(options)
-        async with client:
+        # @@@SNIPSTART python-claude-agent-sdk-client
+        async with TemporalClaudeSDKClient(options) as client:
             await client.query(prompt)
+            # @@@SNIPEND
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):

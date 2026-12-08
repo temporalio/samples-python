@@ -24,10 +24,13 @@ class StreamingWorkflow:
 
     async def ask(self, prompt: str) -> str:
         """Answer the prompt."""
+        # @@@SNIPSTART python-claude-agent-sdk-streaming-options
         options = ClaudeAgentOptions(include_partial_messages=True, setting_sources=[])
-        client = TemporalClaudeSDKClient(options)
-        async with client:
+        # @@@SNIPEND
+        async with TemporalClaudeSDKClient(options) as client:
+            # @@@SNIPSTART python-claude-agent-sdk-streaming-query
             await client.query(prompt, query_context="events")
+            # @@@SNIPEND
 
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):

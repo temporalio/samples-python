@@ -39,8 +39,7 @@ class ForkSessionWorkflow:
             fork_session=fork_from is not None,
         )
 
-        client = TemporalClaudeSDKClient(options)
-        async with client:
+        async with TemporalClaudeSDKClient(options) as client:
             await client.query(prompt)
 
             async for message in client.receive_response():

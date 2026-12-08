@@ -18,12 +18,14 @@ async def main() -> None:
     client = await Client.connect(os.environ.get("TEMPORAL_ADDRESS", "localhost:7233"))
 
     with offline_api_without_key(OFFLINE_ANSWERS):
+        # @@@SNIPSTART python-claude-agent-sdk-streaming-worker
         worker = Worker(
             client,
             task_queue="claude-agent-sdk-streaming",
             workflows=[StreamingWorkflow],
             plugins=[ClaudeAgentSDKPlugin(connection_hooks=PublishStreamEvents)],
         )
+        # @@@SNIPEND
         await worker.run()
 
 

@@ -10,7 +10,7 @@ from typing import Any
 import claude_agent_sdk
 import pytest
 from temporalio.claude_agent_sdk import ClaudeAgentSDKPlugin
-from temporalio.client import Client
+from temporalio.client import Client, WorkflowFailureError
 from temporalio.worker import Replayer, Worker
 
 from claude_agent_sdk_plugin.offline import scripted_api
@@ -28,6 +28,10 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
     COUNT_SYLLABLES,
     PLUGIN_DIR,
     PluginWithCustomTransportWorkflow,
+)
+from tests.claude_agent_sdk_plugin.api_error_test import (
+    REJECTED_KEY,
+    assert_claude_code_failed,
 )
 
 SECRET = "sk-ant-test-secret-never-in-history"
@@ -253,3 +257,33 @@ async def test_a_new_sandbox_starts_with_the_saved_transcript_and_workspace(
 
     assert any((sandbox / "home/agent/.claude/projects").rglob("*.jsonl"))
     assert (sandbox / "home/agent/workspace/notes.txt").read_text() == "kept"
+
+
+async def test_api_error_fails_the_workflow(
+    client: Client, fake_sbx: Path, tmp_path: Path
+) -> None:
+    task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
+    with scripted_api(REJECTED_KEY) as api:
+        async with Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[PluginWithCustomTransportWorkflow],
+            plugins=[
+                ClaudeAgentSDKPlugin(
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
+                )
+            ],
+        ):
+            handle = await client.start_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku.",
+                id=f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}",
+                task_queue=task_queue,
+            )
+            with pytest.raises(WorkflowFailureError) as failure:
+                await handle.result()
+
+    assert api.requests, "Claude Code never called the scripted API"
+    assert_claude_code_failed(failure.value.cause)

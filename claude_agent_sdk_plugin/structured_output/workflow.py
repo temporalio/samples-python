@@ -40,7 +40,8 @@ class TriageTicketWorkflow:
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
                     if message.is_error:
-                        raise ApplicationError(message.result or "")
+                        reason = message.result or "; ".join(message.errors or [])
+                        raise ApplicationError(f"Claude Code failed: {reason}")
 
                     if message.structured_output is not None:
                         return SupportTicket.model_validate(message.structured_output)

@@ -51,7 +51,8 @@ class ChatWorkflow:
                 self.session_id = response.session_id
 
                 if response.is_error:
-                    raise ApplicationError(response.result or "")
+                    reason = response.result or "; ".join(response.errors or [])
+                    raise ApplicationError(f"Claude Code failed: {reason}")
 
                 return response.result or ""
 

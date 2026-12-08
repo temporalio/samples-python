@@ -3,8 +3,8 @@ from datetime import timedelta
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 from temporalio import workflow
 from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
-from temporalio.exceptions import ApplicationError
 from temporalio.contrib.workflow_streams import WorkflowStream
+from temporalio.exceptions import ApplicationError
 
 
 @workflow.defn
@@ -32,7 +32,8 @@ class StreamingWorkflow:
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
                     if message.is_error:
-                        raise ApplicationError(message.result or "")
+                        reason = message.result or "; ".join(message.errors or [])
+                        raise ApplicationError(f"Claude Code failed: {reason}")
 
                     return message.result or ""
 

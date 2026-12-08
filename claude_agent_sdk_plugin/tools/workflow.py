@@ -59,7 +59,8 @@ class ToolsWorkflow:
             async for message in client.receive_response():
                 if isinstance(message, ResultMessage):
                     if message.is_error:
-                        raise ApplicationError(message.result or "")
+                        reason = message.result or "; ".join(message.errors or [])
+                        raise ApplicationError(f"Claude Code failed: {reason}")
 
                     return message.result or ""
 

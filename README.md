@@ -94,6 +94,7 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [microsoft_agent_framework_plugin](microsoft_agent_framework_plugin) - Run Microsoft Agent Framework agents as durable Temporal Workflows (model calls, tools, MCP, approvals, streaming, Continue-As-New).
 * [nemo_relay_plugin](nemo_relay_plugin) - Record a Workflow run as one NVIDIA NeMo Relay trace, and wait for a person's approval when a Relay guardrail asks for one (LangGraph, OpenAI Agents SDK, NVIDIA NIM).
 * [nexus_cancel](nexus_cancel) - Fan out concurrent Nexus operations, take the first result, and cancel the rest.
+* [nexus_completion_callbacks](nexus_completion_callbacks) - Receive the outcome of a standalone Nexus operation through a Nexus completion callback.
 * [nexus_messaging](nexus_messaging): Demonstrates how to send signal, update and query messages through Nexus.
   This contains two samples, one sending messages to an existing workflow and a second that creates a workflow through Nexus
   and sends messages to it.

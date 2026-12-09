@@ -510,7 +510,10 @@ async def test_redis_store_failure_surfaces_in_workflow_history(
 
     activity_error = exc_info.value.__cause__
     assert isinstance(activity_error, ActivityError)
-    app_error = activity_error.__cause__
+    storage_error = activity_error.__cause__
+    assert isinstance(storage_error, ApplicationError)
+    assert storage_error.type == "ExternalStorageError"
+    app_error = storage_error.__cause__
     assert isinstance(app_error, ApplicationError)
     assert app_error.type == "RuntimeError"
     msg = app_error.message

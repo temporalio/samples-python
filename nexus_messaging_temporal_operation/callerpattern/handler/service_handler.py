@@ -50,7 +50,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_languages(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguagesInput,
     ) -> nexus.TemporalOperationResult[GetLanguagesOutput]:
@@ -62,7 +61,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -76,7 +74,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def set_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: SetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -90,7 +87,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def approve(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: ApproveInput,
     ) -> nexus.TemporalOperationResult[ApproveOutput]:

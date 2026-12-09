@@ -21,10 +21,10 @@ class GreetingCompletionHandler:
     @nexus.temporal_operation
     async def on_complete(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: notifications.OnCompleteRequest[GreetingOutput, CallbackContext],
     ) -> nexus.TemporalOperationResult[notifications.OnCompleteResponse]:
+        assert input.source_context is not None
         operation_id = input.source_context.operation_id
         if isinstance(input.result, notifications.OnCompleteRequestResultSuccess):
             record = RecordCompletionInput(

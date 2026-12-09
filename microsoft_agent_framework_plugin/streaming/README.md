@@ -6,7 +6,7 @@ Model output streamed to a subscriber outside the Workflow. `TemporalChatClient(
 
 - A `WorkflowStream()` hosted on the Workflow
 - `streaming_topic` on the client: a plain `agent.run(prompt)` then runs as the streaming Activity and publishes; `stream=True` still works and lets the Workflow read the updates too
-- `WorkflowStreamClient.subscribe(["events"])` in the starter, decoding each item with `ChatResponseUpdate.from_dict`
+- `WorkflowStreamClient.subscribe(["events"])` in the starter, decoding each item with `ChatResponseUpdate.from_dict` and skipping the `chat_response_update_correction` items that repeat an update the provider completed at the end of its stream
 
 ## Running the sample
 

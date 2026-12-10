@@ -27,7 +27,8 @@ async def main() -> None:
     )
 
     async def consume() -> None:
-        # Each item is a ChatResponseUpdate in its dict form.
+        # Each item is a ChatResponseUpdate in its dict form, or a correction
+        # that repeats an update the provider completed when its stream ended.
         stream = WorkflowStreamClient.create(client, workflow_id)
         async for item in stream.subscribe(
             [STREAMING_TOPIC],
@@ -35,6 +36,10 @@ async def main() -> None:
             result_type=dict,
             poll_cooldown=timedelta(milliseconds=50),
         ):
+            if item.data["type"] == "chat_response_update_correction":
+                # A correction adds details such as citations to an update
+                # whose text this starter already printed, so skip it.
+                continue
             update = ChatResponseUpdate.from_dict(item.data)
             if update.text:
                 print(update.text, end="", flush=True)

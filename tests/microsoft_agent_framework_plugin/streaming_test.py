@@ -49,6 +49,8 @@ async def test_streaming(client: Client) -> None:
                 result_type=dict,
                 poll_cooldown=timedelta(milliseconds=10),
             ):
+                if item.data["type"] == "chat_response_update_correction":
+                    continue
                 update = ChatResponseUpdate.from_dict(item.data)
                 if update.text:
                     chunks.append(update.text)

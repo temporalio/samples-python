@@ -1618,7 +1618,7 @@ wheels = [
 
 [[package]]
 name = "temporalio-microsoft-agent-framework"
-version = "0.0.1"
+version = "0.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agent-framework-core", marker = "python_full_version >= '3.11'" },
@@ -1626,9 +1626,9 @@ dependencies = [
     { name = "pydantic", marker = "python_full_version >= '3.11'" },
     { name = "temporalio", marker = "python_full_version >= '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/23/c1/2b27d30a8edf24d263df74ca958bd023e5cd81f8f757c5f383172375cbe3/temporalio_microsoft_agent_framework-0.0.1.tar.gz", hash = "sha256:3de20284817a498ba5eb313496013475ca0c3bb1dcbc97da32356e9ec5b87898", size = 54573, upload-time = "2026-11-16T02:37:11.992Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/ce/579d6812969a1abfda70473e929145b079c98aa5afd15d3782c3be71781c/temporalio_microsoft_agent_framework-0.1.0.tar.gz", hash = "sha256:ff79d882da9389e0f436bbcc3770f624a3e235b0816d9bd5eb5b80430f089240", size = 58629, upload-time = "2026-12-10T17:49:06.726Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/73/f9c1502b2de563b666e471bcb71c7b4c61cc291785b22ff68b407865ef7c/temporalio_microsoft_agent_framework-0.0.1-py3-none-any.whl", hash = "sha256:5ae5f28eddc94f02012d3885f71655536e7479688d1848826dfa2290826b62c9", size = 48791, upload-time = "2026-11-16T02:37:10.659Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/8d/edf62445cf308a4697425e663dbf122a5d72d6b8c5eeac3eff1833df958c/temporalio_microsoft_agent_framework-0.1.0-py3-none-any.whl", hash = "sha256:d9e051348fe6c31e953e3a5f84bd444dcfb9fe933fc5f1772ca6e7111b9c46af", size = 52025, upload-time = "2026-12-10T17:49:05.631Z" },
 ]
 
 [package.optional-dependencies]
@@ -1661,7 +1661,7 @@ dev = [
 requires-dist = [
     { name = "agent-framework-openai", marker = "python_full_version >= '3.11'", specifier = ">=1.17,<2" },
     { name = "temporalio", marker = "python_full_version >= '3.11'", specifier = "==1.38.0" },
-    { name = "temporalio-microsoft-agent-framework", extras = ["mcp"], marker = "python_full_version >= '3.11'", specifier = ">=0.0.1" },
+    { name = "temporalio-microsoft-agent-framework", extras = ["mcp"], marker = "python_full_version >= '3.11'", specifier = ">=0.1.0" },
 ]
 
 [package.metadata.requires-dev]

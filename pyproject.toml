@@ -83,7 +83,7 @@ langgraph = [
 litellm = ["litellm>=1.85.0,<2"]
 microsoft-agent-framework = [
     # Run the standalone MCP sample from microsoft_agent_framework_plugin/mcp.
-    "temporalio-microsoft-agent-framework>=0.0.1 ; python_version >= '3.11'",
+    "temporalio-microsoft-agent-framework>=0.1.0 ; python_version >= '3.11'",
     "agent-framework-openai>=1.17,<2 ; python_version >= '3.11'",
     "temporalio[opentelemetry] ; python_version >= '3.11'",
     "opentelemetry-exporter-otlp-proto-grpc>=1.30.0,<2 ; python_version >= '3.11'",

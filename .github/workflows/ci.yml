@@ -137,7 +137,9 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: uv tool install poethepoet
       - run: uv sync --group=dsl --group=encryption
+      # Lint results don't depend on the OS, so only the Linux jobs lint.
       - run: poe lint
+        if: matrix.os == 'ubuntu-latest'
       - run: mkdir junit-xml
       - run: poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}.xml
       - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--time-skipping.xml

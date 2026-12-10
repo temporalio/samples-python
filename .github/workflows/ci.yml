@@ -106,6 +106,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
+        # The Gevent test step runs on the newest version; update it with this list.
         python: ["3.11", "3.14"]
         os: [ubuntu-latest, macos-intel, macos-arm, windows-latest]
         include:
@@ -153,9 +154,9 @@ jobs:
           uv run pip install pydantic==1.10
           poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
 
-      # On latest, run gevent test
+      # On the newest Python in the matrix, run the gevent sample
       - name: Gevent test
-        if: ${{ matrix.python == '3.12' }}
+        if: ${{ matrix.python == '3.14' }}
         run: |
           uv sync --group gevent
           uv run gevent_async/test/run_combined.py

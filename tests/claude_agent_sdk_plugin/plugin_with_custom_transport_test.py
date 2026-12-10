@@ -14,6 +14,7 @@ from temporalio.client import Client, WorkflowFailureError
 from temporalio.worker import Replayer, Worker
 
 from claude_agent_sdk_plugin.offline import scripted_api
+from claude_agent_sdk_plugin.plugin_with_custom_transport import connector
 from claude_agent_sdk_plugin.plugin_with_custom_transport.connector import (
     PROXY_MANAGED_KEY,
     SandboxConnector,
@@ -260,8 +261,16 @@ async def test_a_new_sandbox_starts_with_the_saved_transcript_and_workspace(
 
 
 async def test_api_error_fails_the_workflow(
-    client: Client, fake_sbx: Path, tmp_path: Path
+    client: Client, fake_sbx: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # scripted_api sets CLAUDE_CODE_MAX_RETRIES=0, but the connector passes only
+    # FORWARDED_ENV into the sandbox. Without it, Claude Code retries the 401
+    # with backoff for about three minutes before the Activity fails.
+    monkeypatch.setattr(
+        connector,
+        "FORWARDED_ENV",
+        (*connector.FORWARDED_ENV, "CLAUDE_CODE_MAX_RETRIES"),
+    )
     task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
     hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
     with scripted_api(REJECTED_KEY) as api:

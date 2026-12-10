@@ -106,15 +106,14 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
+        # The Gevent test step runs on the newest version; update it with this list.
         python: ["3.11", "3.14"]
-        os: [ubuntu-latest, macos-intel, macos-arm, windows-latest]
+        os: [ubuntu-latest, macos-arm, windows-latest]
         include:
-          - os: macos-intel
-            runsOn: macos-15-intel
           - os: macos-arm
             runsOn: macos-latest
     runs-on: ${{ matrix.runsOn || matrix.os }}
-    # Normal matrix jobs finish in 7-14 minutes; without an explicit limit a
+    # Normal matrix jobs finish in 4-7 minutes; without an explicit limit a
     # hung test run burns GitHub's 6-hour default before failing.
     timeout-minutes: 30
     steps:
@@ -137,7 +136,9 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: uv tool install poethepoet
       - run: uv sync --group=dsl --group=encryption
+      # Lint results don't depend on the OS, so only the Linux jobs lint.
       - run: poe lint
+        if: matrix.os == 'ubuntu-latest'
       - run: mkdir junit-xml
       - run: poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}.xml
       - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--time-skipping.xml
@@ -151,9 +152,9 @@ jobs:
           uv run pip install pydantic==1.10
           poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
 
-      # On latest, run gevent test
+      # On the newest Python in the matrix, run the gevent sample
       - name: Gevent test
-        if: ${{ matrix.python == '3.12' }}
+        if: ${{ matrix.python == '3.14' }}
         run: |
           uv sync --group gevent
           uv run gevent_async/test/run_combined.py

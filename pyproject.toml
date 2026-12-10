@@ -156,7 +156,9 @@ lint = [
 ]
 lint-types = "uv run --all-groups --no-group cloud-export-to-parquet --no-group external-storage scripts/run_root_tool.py mypy --check-untyped-defs --namespace-packages ."
 lint-types-external-storage = "uv run --group external-storage --group deepagents scripts/run_root_tool.py mypy --check-untyped-defs --namespace-packages external_storage deepagents_plugin/external_storage tests/deepagents_plugin/external_storage_test.py"
-test = "uv run --all-groups --no-group cloud-export-to-parquet --no-group external-storage pytest --ignore=tests/deepagents_plugin/external_storage_test.py"
+# No test imports gevent, and gevent has no macOS wheel for Python 3.11, so
+# installing it for tests would build it from source there.
+test = "uv run --all-groups --no-group cloud-export-to-parquet --no-group external-storage --no-group gevent pytest --ignore=tests/deepagents_plugin/external_storage_test.py"
 test-external-storage = "uv run --group external-storage --group deepagents pytest tests/deepagents_plugin/external_storage_test.py"
 
 [tool.pytest.ini_options]

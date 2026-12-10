@@ -25,7 +25,9 @@ host and needs no credentials beyond `OPENAI_API_KEY`. **The agent gets a real
 shell on the machine running the worker**, so treat it accordingly: for
 anything you would not run locally, register a remote client such as
 `DaytonaSandboxClient` or `E2BSandboxClient` from
-`agents.extensions.sandbox` instead. Only the worker changes — the workflow
+`agents.extensions.sandbox`, or a third-party client such as
+`Kosa8SandboxClient` from [`openai-agents-kosa8`](https://pypi.org/project/openai-agents-kosa8/),
+instead. Only the worker changes — the workflow
 still just names a provider.
 
 A Unix-local or Docker sandbox lives on the worker that created it, so the

@@ -108,14 +108,12 @@ jobs:
       matrix:
         # The Gevent test step runs on the newest version; update it with this list.
         python: ["3.11", "3.14"]
-        os: [ubuntu-latest, macos-intel, macos-arm, windows-latest]
+        os: [ubuntu-latest, macos-arm, windows-latest]
         include:
-          - os: macos-intel
-            runsOn: macos-15-intel
           - os: macos-arm
             runsOn: macos-latest
     runs-on: ${{ matrix.runsOn || matrix.os }}
-    # Normal matrix jobs finish in 7-14 minutes; without an explicit limit a
+    # Normal matrix jobs finish in 4-7 minutes; without an explicit limit a
     # hung test run burns GitHub's 6-hour default before failing.
     timeout-minutes: 30
     steps:

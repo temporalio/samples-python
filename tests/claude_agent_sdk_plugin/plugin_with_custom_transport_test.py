@@ -1,6 +1,8 @@
 import json
 import os
+import shutil
 import sys
+import tarfile
 import uuid
 from pathlib import Path
 from typing import Any
@@ -8,7 +10,7 @@ from typing import Any
 import claude_agent_sdk
 import pytest
 from temporalio.claude_agent_sdk import ClaudeAgentSDKPlugin
-from temporalio.client import Client
+from temporalio.client import Client, WorkflowFailureError
 from temporalio.worker import Replayer, Worker
 
 from claude_agent_sdk_plugin.offline import scripted_api
@@ -16,6 +18,7 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.connector import (
     PROXY_MANAGED_KEY,
     SandboxConnector,
 )
+from claude_agent_sdk_plugin.plugin_with_custom_transport.hooks import SandboxHooks
 from claude_agent_sdk_plugin.plugin_with_custom_transport.run_worker import (
     HAIKU,
     LOCAL_PLUGIN_DIR,
@@ -25,6 +28,10 @@ from claude_agent_sdk_plugin.plugin_with_custom_transport.workflow import (
     COUNT_SYLLABLES,
     PLUGIN_DIR,
     PluginWithCustomTransportWorkflow,
+)
+from tests.claude_agent_sdk_plugin.api_error_test import (
+    REJECTED_KEY,
+    assert_claude_code_failed,
 )
 
 SECRET = "sk-ant-test-secret-never-in-history"
@@ -125,9 +132,10 @@ def tool_result(request: dict[str, Any], tool_use_id: str) -> dict[str, Any]:
 
 
 async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
-    client: Client, fake_sbx: Path
+    client: Client, fake_sbx: Path, tmp_path: Path
 ) -> None:
     task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
     with scripted_api(OFFLINE_ANSWERS) as api:
         os.environ["ANTHROPIC_API_KEY"] = SECRET
         async with Worker(
@@ -136,7 +144,8 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
             workflows=[PluginWithCustomTransportWorkflow],
             plugins=[
                 ClaudeAgentSDKPlugin(
-                    connector=SandboxConnector(uploads={PLUGIN_DIR: LOCAL_PLUGIN_DIR})
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
                 )
             ],
         ):
@@ -184,6 +193,15 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     secrets = [json.loads(line) for line in (fake_sbx / "secrets.jsonl").open()]
     assert [name, SECRET] in secrets
 
+    # The after_turn hook saved the session's transcript and the workspace outside the sandbox.
+    saved = tmp_path / "storage" / f"{name}.tar"
+    with tarfile.open(saved) as archive:
+        names = archive.getnames()
+    assert any(
+        n.startswith(".claude/projects/") and n.endswith(".jsonl") for n in names
+    )
+    assert "workspace" in names
+
     # The sandbox outlives the Workflow, for the user to remove.
     assert (fake_sbx / "sandboxes" / name).exists()
     assert not any(call[0] == "rm" for call in calls)
@@ -193,3 +211,79 @@ async def test_plugin_skill_and_mcp_server_run_from_the_copy_in_the_sandbox(
     await Replayer(
         workflows=[PluginWithCustomTransportWorkflow], plugins=[ClaudeAgentSDKPlugin()]
     ).replay_workflow(history)
+
+
+async def test_a_new_sandbox_starts_with_the_saved_transcript_and_workspace(
+    client: Client, fake_sbx: Path, tmp_path: Path
+) -> None:
+    task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    workflow_id = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
+    sandbox = (
+        fake_sbx
+        / "sandboxes"
+        / f"claude-sandbox-{uuid.uuid5(uuid.NAMESPACE_URL, workflow_id)}"
+    )
+    (sandbox / "home/agent/workspace").mkdir(parents=True)
+    (sandbox / "home/agent/workspace/notes.txt").write_text("kept")
+
+    with scripted_api(OFFLINE_ANSWERS):
+        async with Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[PluginWithCustomTransportWorkflow],
+            plugins=[
+                ClaudeAgentSDKPlugin(
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
+                )
+            ],
+        ):
+            await client.execute_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku about durable execution.",
+                id=workflow_id,
+                task_queue=task_queue,
+            )
+
+            shutil.rmtree(sandbox)
+
+            await client.execute_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku about durable execution.",
+                id=workflow_id,
+                task_queue=task_queue,
+            )
+
+    assert any((sandbox / "home/agent/.claude/projects").rglob("*.jsonl"))
+    assert (sandbox / "home/agent/workspace/notes.txt").read_text() == "kept"
+
+
+async def test_api_error_fails_the_workflow(
+    client: Client, fake_sbx: Path, tmp_path: Path
+) -> None:
+    task_queue = f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}"
+    hooks = SandboxHooks({PLUGIN_DIR: LOCAL_PLUGIN_DIR}, tmp_path / "storage")
+    with scripted_api(REJECTED_KEY) as api:
+        async with Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[PluginWithCustomTransportWorkflow],
+            plugins=[
+                ClaudeAgentSDKPlugin(
+                    connector=SandboxConnector(),
+                    hook_activities=[hooks.prepare_sandbox, hooks.save_sandbox],
+                )
+            ],
+        ):
+            handle = await client.start_workflow(
+                PluginWithCustomTransportWorkflow.run,
+                "Write a haiku.",
+                id=f"claude-agent-sdk-plugin-with-custom-transport-{uuid.uuid4()}",
+                task_queue=task_queue,
+            )
+            with pytest.raises(WorkflowFailureError) as failure:
+                await handle.result()
+
+    assert api.requests, "Claude Code never called the scripted API"
+    assert_claude_code_failed(failure.value.cause)

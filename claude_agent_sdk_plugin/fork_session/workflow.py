@@ -3,14 +3,11 @@ from dataclasses import dataclass
 
 from claude_agent_sdk import (
     ClaudeAgentOptions,
-    ClaudeSDKClient,
-    CLIConnectionError,
     ResultMessage,
-    SystemMessage,
-    UserMessage,
 )
 from temporalio import workflow
-from temporalio.claude_agent_sdk import TemporalTransport
+from temporalio.claude_agent_sdk import TemporalClaudeSDKClient
+from temporalio.exceptions import ApplicationError
 
 
 @dataclass
@@ -18,10 +15,6 @@ class Branch:
     session_id: str
     prompt: str
     answer: str
-
-
-# The text Claude Code sends itself to continue an interrupted turn.
-CONTINUE = "Continue from where you left off."
 
 
 @workflow.defn
@@ -38,69 +31,23 @@ class ForkSessionWorkflow:
             )
         )
 
-    def options(
-        self,
-        *,
-        resume: str | None = None,
-        fork_session: bool = False,
-        prompt_id: str | None = None,
-    ) -> ClaudeAgentOptions:
-        """Options that start a new session, or continue the one given by resume.
-
-        With fork_session, resume is the session to fork from, and the fork is a
-        new session. With prompt_id, the session continues from that prompt.
-        """
-        return ClaudeAgentOptions(
+    async def ask(self, prompt: str, fork_from: str | None = None) -> Branch:
+        """Answer the prompt, in a fork of fork_from if given."""
+        options = ClaudeAgentOptions(
             setting_sources=[],
-            # Required to receive the prompt's UUID in the response stream.
-            extra_args={"replay-user-messages": None},
-            resume=resume,
-            fork_session=fork_session,
-            resume_session_at=prompt_id,
+            resume=fork_from,
+            fork_session=fork_from is not None,
         )
 
-    async def ask(self, prompt: str, fork_from: str | None = None) -> Branch:
-        """Answer the prompt, in a fork of fork_from if given.
+        async with TemporalClaudeSDKClient(options) as client:
+            await client.query(prompt)
 
-        Redoes the turn if the connection is lost.
-        """
-        session_id = None  # Claude Code's, once it started
-        prompt_id = None  # The prompt's, once Claude Code saved it
+            async for message in client.receive_response():
+                if isinstance(message, ResultMessage):
+                    if message.is_error:
+                        reason = message.result or "; ".join(message.errors or [])
+                        raise ApplicationError(f"Claude Code failed: {reason}")
 
-        while True:
-            try:
-                if prompt_id is not None:
-                    options = self.options(resume=session_id, prompt_id=prompt_id)
-                elif fork_from is not None:
-                    options = self.options(resume=fork_from, fork_session=True)
-                else:
-                    options = self.options()
+                    return Branch(message.session_id, prompt, message.result or "")
 
-                transport = TemporalTransport(options)
-                async with ClaudeSDKClient(
-                    options=options, transport=transport
-                ) as client:
-                    await client.query(CONTINUE if prompt_id else prompt)
-
-                    async for message in client.receive_response():
-                        if (
-                            isinstance(message, SystemMessage)
-                            and message.subtype == "init"
-                        ):
-                            session_id = message.data["session_id"]
-                        elif (
-                            isinstance(message, UserMessage)
-                            and message.uuid
-                            and not prompt_id
-                        ):
-                            prompt_id = message.uuid
-                        elif isinstance(message, ResultMessage):
-                            return Branch(
-                                message.session_id, prompt, message.result or ""
-                            )
-
-                raise RuntimeError("Claude Code ended the turn without a result")
-
-            except CLIConnectionError:
-                # Redo the turn from the prompt if Claude Code saved it, or start again.
-                pass
+        raise RuntimeError("Claude Code ended the turn without a result")

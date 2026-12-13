@@ -31,15 +31,16 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [hello](hello) - All of the basic features.
   <!-- Keep this list in alphabetical order and in sync on hello/README.md and root README.md -->
   * [hello_activity](hello/hello_activity.py) - Execute an activity from a workflow.
+  * [hello_activity_async](hello/hello_activity_async.py) - Execute an async activity from a workflow.
   * [hello_activity_choice](hello/hello_activity_choice.py) - Execute certain activities inside a workflow based on
     dynamic input.
+  * [hello_activity_heartbeat](hello/hello_activity_heartbeat.py) - Demonstrate usage of heartbeat timeouts.
   * [hello_activity_method](hello/hello_activity_method.py) - Demonstrate an activity that is an instance method on a
     class and can access class state.
   * [hello_activity_multiprocess](hello/hello_activity_multiprocess.py) - Execute a synchronous activity on a process
     pool.
   * [hello_activity_retry](hello/hello_activity_retry.py) - Demonstrate activity retry by failing until a certain number
     of attempts.
-  * [hello_activity_threaded](hello/hello_activity_threaded.py) - Execute a synchronous activity on a thread pool.
   * [hello_async_activity_completion](hello/hello_async_activity_completion.py) - Complete an activity outside of the
     function that was called.
   * [hello_cancellation](hello/hello_cancellation.py) - Manually react to cancellation inside workflows and activities.
@@ -53,11 +54,12 @@ Some examples require extra dependencies. See each sample's directory for specif
   * [hello_mtls](hello/hello_mtls.py) - Accept URL, namespace, and certificate info as CLI args and use mTLS for
     connecting to server.
   * [hello_parallel_activity](hello/hello_parallel_activity.py) - Execute multiple activities at once.
+  * [hello_patch](hello/hello_patch.py) - Demonstrates how to patch executions.
   * [hello_query](hello/hello_query.py) - Invoke queries on a workflow.
   * [hello_search_attributes](hello/hello_search_attributes.py) - Start workflow with search attributes then change
     while running.
   * [hello_signal](hello/hello_signal.py) - Send signals to a workflow.
-  * [hello update](hello/hello_update.py) - Send a request to and a response from a client to a workflow execution.
+  * [hello_update](hello/hello_update.py) - Send a request to and a response from a client to a workflow execution.
 <!-- Keep this list in alphabetical order -->
 * [activity_worker](activity_worker) - Use Python activities from a workflow in another language.
 * [arize_tracing](arize_tracing) - Trace Temporal workflows and OpenAI Agents in Arize Phoenix or Arize AX with the OpenTelemetry plugin and OpenInference.
@@ -81,7 +83,6 @@ Some examples require extra dependencies. See each sample's directory for specif
 * [google_adk_agents](google_adk_agents) - Run Google ADK agents as durable Temporal workflows (model calls, tools, multi-agent, MCP, streaming).
 * [google_genai](google_genai) - Run the Google Gemini SDK inside durable Temporal workflows.
 * [hello_nexus](hello_nexus) - Define a Nexus service, implement operation handlers, and call them from a workflow.
-* [hello_standalone_nexus](hello_standalone_nexus) - Use Nexus Operations without using a workflow.
 * [hello_standalone_activity](hello_standalone_activity) - Use activities without using a workflow.
 * [lambda_worker](lambda_worker) - Run a Temporal Worker inside an AWS Lambda function.
 * [langfuse_tracing](langfuse_tracing) - Trace Temporal workflows in Langfuse with the OpenTelemetry plugin and OTLP export.

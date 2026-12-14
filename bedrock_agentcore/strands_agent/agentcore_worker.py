@@ -22,6 +22,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
+import boto3
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from temporalio.client import Client
 from temporalio.common import VersioningBehavior
@@ -37,6 +38,7 @@ from temporalio.worker import (
 
 import workflows
 from activities import execute_code
+from runtime_secrets import load_secrets_into_env
 
 app = BedrockAgentCoreApp()
 log = app.logger
@@ -48,6 +50,9 @@ _worker: asyncio.Task[None] | None = None
 DEPLOYMENT_NAME = os.environ.get("TEMPORAL_DEPLOYMENT_NAME", workflows.DEPLOYMENT_NAME)
 BUILD_ID = os.environ.get("TEMPORAL_BUILD_ID", workflows.BUILD_ID)
 TASK_QUEUE = os.environ.get("TEMPORAL_TASK_QUEUE", workflows.TASK_QUEUE)
+# The Secrets Manager secret (JSON) holding TEMPORAL_API_KEY. Unset for local runs,
+# where the key comes from the shell environment instead.
+SECRET_ID = os.environ.get("TEMPORAL_SECRET_ID")
 
 # @@@SNIPSTART python-agentcore-activity-tracker
 # How long the Worker keeps polling after it goes idle.
@@ -105,6 +110,10 @@ class _TrackedActivity(ActivityInboundInterceptor):
 # @@@SNIPSTART python-agentcore-runtime-handler
 async def run_worker() -> None:
     """Poll until idle, then drain."""
+    if SECRET_ID:
+        load_secrets_into_env(
+            SECRET_ID, ["TEMPORAL_API_KEY"], client=boto3.client("secretsmanager")
+        )
     api_key = os.environ.get("TEMPORAL_API_KEY") or None
     client = await Client.connect(
         os.environ.get("TEMPORAL_ADDRESS", "localhost:7233"),

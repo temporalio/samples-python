@@ -24,8 +24,9 @@ workflows kick off.
 - A [Temporal Cloud](https://temporal.io/cloud) namespace (or a self-hosted
   Temporal cluster reachable from AgentCore)
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/)
-- Node.js 20+ -- the [AgentCore CLI](https://github.com/aws/agentcore-cli) is an
-  npm package: `npm install -g @aws/agentcore`
+- Node.js 20+ -- the [AgentCore CLI](https://github.com/aws/agentcore-cli) **1.x or later** is an
+  npm package: `npm install -g @aws/agentcore@latest`. `agentcore.json` uses the 1.x project
+  format, which the v0 CLI cannot read.
 - AWS CLI configured, and the [AWS
   CDK](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html) bootstrapped
   in the target account/region (`cdk bootstrap`)
@@ -52,8 +53,12 @@ also takes care of AgentCore's ARM64 (Graviton) requirement.
 | `starter.py` | Helper program to start a Workflow execution from a local machine |
 | `agentcore/agentcore.json` | AgentCore project config -- the runtime definition (entry point, env vars, lifecycle) |
 | `agentcore/aws-targets.json` | AWS account and region to deploy into |
+| `bin/deployment-env.sh` | Exports the runtime/endpoint ARNs and Temporal settings the later setup steps use |
 | `bin/mk-invoke-role.sh` | Creates the role Temporal Cloud assumes to invoke the runtime |
 | `iam-role-for-temporal-agentcore-invoke.yaml` | CloudFormation template for that role |
+| `runtime_secrets.py` | Loads `TEMPORAL_API_KEY` from Secrets Manager when the Worker starts |
+| `secrets-policy.json` | Grants the runtime's execution role read access to the `temporal-strands-agent/keys` secret |
+| `bin/put-secrets.sh` | Creates/updates that secret from your shell environment |
 | `code-interpreter-policy.json` | Code Interpreter permissions, attached to the runtime's execution role via `additionalPolicies` |
 | `bin/create-runtime.sh` | Creates/updates the runtime with the AgentCore CLI |
 
@@ -88,16 +93,31 @@ the `envVars` on the runtime in `agentcore/agentcore.json`:
 |----------|-------------|
 | `TEMPORAL_ADDRESS` | Namespace endpoint, e.g. `<ns>.<account>.tmprl.cloud:7233` |
 | `TEMPORAL_NAMESPACE` | Namespace, e.g. `<ns>.<account>` |
-| `TEMPORAL_API_KEY` | Temporal Cloud API key (TLS is enabled automatically when set) |
+| `TEMPORAL_SECRET_ID` | Secrets Manager secret holding the Temporal Cloud API key (default `temporal-strands-agent/keys`; TLS is enabled automatically) |
 | `TEMPORAL_TASK_QUEUE` | Task Queue to poll (defaults to `workflows.TASK_QUEUE`) |
 | `TEMPORAL_DEPLOYMENT_NAME` / `TEMPORAL_BUILD_ID` | **Required.** Worker Deployment name and Build ID. The Worker always registers a Worker Deployment Version, and refuses to start without these -- a defaulted build ID would silently strand Workflows on a version nothing is polling |
 | `AWS_REGION` | Region for the agent's Bedrock model calls and its Code Interpreter sessions |
 | `CODE_INTERPRETER_IDENTIFIER` | Optional; overrides the default `aws.codeinterpreter.v1` sandbox |
 | `AGENTCORE_DEBOUNCE_SECONDS` | How long the Worker keeps polling after it goes idle (default `60`) |
 
-Putting the API key in `envVars` keeps this sample short. For production, read it
-from secret store in `agentcore_worker.py` instead of shipping it in the
-runtime config.
+The API key itself stays out of `agentcore.json`, and so out of git. The Worker
+reads it when it starts, from the AWS Secrets Manager secret named by
+`TEMPORAL_SECRET_ID`. Store it there:
+
+```bash
+export TEMPORAL_API_KEY=<your-api-key>
+./bin/put-secrets.sh
+```
+
+The script creates (or updates) the secret in the region of the `default` target
+in `agentcore/aws-targets.json`, the region the runtime deploys to. To use a
+different target, pass it as the second argument:
+`./bin/put-secrets.sh temporal-strands-agent/keys <target>`. If you change the
+secret's name, update `TEMPORAL_SECRET_ID` and the resource in
+`secrets-policy.json` to match.
+
+`secrets-policy.json` grants the runtime's execution role read access to that
+secret; `agentcore.json` attaches it under `additionalPolicies`.
 
 ### 3. Create the runtime and its endpoint
 
@@ -105,8 +125,8 @@ runtime config.
 ./bin/create-runtime.sh
 ```
 
-This validates the config, zips this directory, uploads it, and deploys the runtime through CDK.
-(`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
+This zips this directory, uploads it, and deploys the runtime through CDK (`agentcore deploy` validates the config as
+part of the build). (`.git`, `.venv`, `__pycache__` and `node_modules` are excluded from the zip.)
 
 For changes that can replay existing histories, set `runtimes[0].endpoints.temporal.version` in
 `agentcore/agentcore.json` to the new runtime version before each redeploy, then re-run the script. Use `2` for the
@@ -114,12 +134,12 @@ first update after version `1`, and advance it for each later runtime version. T
 to this value; updating the runtime alone moves only `DEFAULT`, so Temporal would still invoke the old code.
 For incompatible changes, follow the rollout steps below instead of replacing the runtime used by pinned Workflows.
 
-`agentcore deploy` also creates the runtime's execution role, so there is nothing to configure for it. The one thing
-that role does not grant by default is Code Interpreter access, which this sample needs, so `agentcore.json` points at a
-policy file that is attached to it:
+`agentcore deploy` also creates the runtime's execution role, so there is nothing to configure for it. What that role
+does not grant by default is Code Interpreter access and read access to the API key secret, both of which this sample
+needs, so `agentcore.json` points at policy files that are attached to it:
 
 ```json
-"additionalPolicies": ["code-interpreter-policy.json"]
+"additionalPolicies": ["code-interpreter-policy.json", "secrets-policy.json"]
 ```
 
 It also creates the **runtime endpoint** that Temporal Cloud invokes. The endpoint is declared alongside the runtime in
@@ -131,37 +151,69 @@ On the first run this step also generates `agentcore/cdk/`, the CDK app that `ag
 scaffold is generated boilerplate -- it reads `agentcore.json` and `aws-targets.json` at synth time and holds nothing
 specific to this sample -- so it is gitignored rather than checked in.
 
+The deployed runtime's name is `<project>_<target>_<runtime>`, i.e. `TemporalAgent_default_temporal_strands_worker`, and
+AgentCore caps it at 48 characters. If you add a target to `aws-targets.json`, keep its name to 10 characters or fewer.
+
 ### 4. Create the Temporal Cloud invoke role
 
-With Serverless Workers, Temporal Cloud assumes a role in your account and calls the endpoint when Tasks arrive. Create
-that role with the same External ID used to create your serverless worker configuration:
+The remaining steps need the ARNs of the runtime and its `temporal` endpoint, plus the Temporal settings from
+`agentcore.json`. `bin/deployment-env.sh` looks them all up -- the ARNs from the stack step 3 deployed -- and prints
+them as `export` lines. Load them into your shell (`TEMPORAL_API_KEY` should still be exported from step 2; the
+`temporal` CLI and `starter.py` read it along with the rest):
 
 ```bash
-./bin/mk-invoke-role.sh <stack-name> <external-id> <agent-runtime-arn>
+eval "$(./bin/deployment-env.sh)"
 ```
 
-That deploys `iam-role-for-temporal-agentcore-invoke.yaml`, which grants `bedrock-agentcore:InvokeAgentRuntime` and
-`bedrock-agentcore:GetAgentRuntimeEndpoint`, and trusts Temporal Cloud's principals only under your External ID. Pass
-the runtime ARN with a trailing `*` (`...:runtime/temporal_strands_worker-XXXXXXXXXX*`) so the role covers the runtime
-*and* its endpoints. Give the stack's `RoleARN` output, and the endpoint, back to Temporal Cloud.
+That sets `AWS_REGION`, `RUNTIME_ARN`, `ENDPOINT_ARN`, `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, `TEMPORAL_TASK_QUEUE`,
+`TEMPORAL_DEPLOYMENT_NAME` and `TEMPORAL_BUILD_ID`. Pass a target name as an argument if you deployed to one other
+than `default`.
+
+With Serverless Workers, Temporal Cloud assumes a role in your account and calls the endpoint when Tasks arrive. The
+role's trust policy only lets Temporal Cloud assume it when it presents your **External ID**, a value you choose that
+guards against another Temporal Cloud user pointing their Worker Deployment at your role. Generate one, then create
+the role:
+
+```bash
+export EXTERNAL_ID="$(uuidgen)"
+export INVOKE_ROLE_ARN="$(./bin/mk-invoke-role.sh temporal-strands-invoke-role "$EXTERNAL_ID" "$RUNTIME_ARN")"
+```
+
+That deploys `iam-role-for-temporal-agentcore-invoke.yaml` as the CloudFormation stack `temporal-strands-invoke-role`,
+waits for it, and prints the role's ARN. The role grants `bedrock-agentcore:InvokeAgentRuntime` and
+`bedrock-agentcore:GetAgentRuntimeEndpoint` on the runtime and its endpoints, and trusts Temporal Cloud's principals
+only under your External ID.
 
 ### 5. Set up the Worker Deployment Version
 
 The Worker always registers the Worker Deployment Version named by
-`TEMPORAL_DEPLOYMENT_NAME` / `TEMPORAL_BUILD_ID`, and pins Workflows to it. You
-must set that version as current, or nothing will be routed to the Worker:
+`TEMPORAL_DEPLOYMENT_NAME` / `TEMPORAL_BUILD_ID`, and pins Workflows to it. Create
+the deployment and version, attaching the AgentCore endpoint and invoke role so
+Temporal Cloud knows what to invoke, then set the version as current:
 
 ```bash
 temporal worker deployment create \
-    --name <TEMPORAL_DEPLOYMENT_NAME>
+      --name "$TEMPORAL_DEPLOYMENT_NAME"
 
-temporal worker deployment create-version  \
-      --aws-agentcore-endpoint-arn <RuntimeEndpointARN> \
-      --aws-agentcore-assume-role-external-id <ExternalId> \
-      --aws-agentcore-assume-role-arn <InvokeRoleArn> \
-      --build-id <TEMPORAL_BUILD_ID> \
-      --deployment-name <TEMPORAL_DEPLOYMENT_NAME>
+temporal worker deployment create-version \
+      --deployment-name "$TEMPORAL_DEPLOYMENT_NAME" \
+      --build-id "$TEMPORAL_BUILD_ID" \
+      --aws-agentcore-endpoint-arn "$ENDPOINT_ARN" \
+      --aws-agentcore-assume-role-arn "$INVOKE_ROLE_ARN" \
+      --aws-agentcore-assume-role-external-id "$EXTERNAL_ID"
+
+temporal worker deployment set-current-version \
+      --deployment-name "$TEMPORAL_DEPLOYMENT_NAME" \
+      --build-id "$TEMPORAL_BUILD_ID" \
+      --allow-no-pollers
 ```
+
+Don't skip `set-current-version`. Until a version is current, new Workflows are
+unversioned: their Tasks wait on the unversioned queue, which this versioned
+Worker never polls, so nothing runs. (Setting the version as current afterwards
+routes that backlog to it.) `--allow-no-pollers` is needed because a
+scale-to-zero Worker usually isn't polling when you run this, and the CLI
+otherwise refuses.
 
 For a change that cannot replay existing histories, deploy a separate runtime for the new Build ID:
 
@@ -169,7 +221,7 @@ For a change that cannot replay existing histories, deploy a separate runtime fo
    the old Build ID. For example, an upgrade from `1.0.0` to `1.1.0` must retain the `1.0.0` runtime and endpoint.
 2. Check out the new code in a separate directory. In its `agentcore/agentcore.json`, choose a new project `name`,
    update the `agentcore:project-name` tag to match, and choose a short runtime `name`, such as `worker_v2`.
-   Keep `<project>_<runtime>` within the CLI's 48-character limit. Choose a new `TEMPORAL_BUILD_ID`, and set
+   Keep `<project>_<target>_<runtime>` within AgentCore's 48-character limit. Choose a new `TEMPORAL_BUILD_ID`, and set
    `workflows.BUILD_ID` to match. If the old Build ID is `1.0.0`, for example, use `1.1.0`; a fresh deployment of
    this sample already uses `1.1.0`. Keep the same Namespace, Task Queue, and `TEMPORAL_DEPLOYMENT_NAME`.
 3. Set the new runtime's `endpoints.temporal.version` to `1`, then run `./bin/create-runtime.sh` from the new directory.
@@ -189,14 +241,8 @@ deployments](https://docs.temporal.io/production-deployment/worker-deployments).
 
 ### 6. Run the agent
 
-`starter.py` reads the same connection variables the Worker uses, so export
-them and run it from this directory:
-
-```bash
-export TEMPORAL_ADDRESS=<your-namespace>.<account>.tmprl.cloud:7233
-export TEMPORAL_NAMESPACE=<your-namespace>.<account>
-export TEMPORAL_API_KEY=<your-api-key>
-```
+`starter.py` reads the same connection variables the Worker uses, which step 4
+exported into your shell, so run it from this directory:
 
 ```bash
 uv run python starter.py
@@ -227,4 +273,4 @@ shows up as alternating `invoke_model` and `execute_code` Activities:
 temporal workflow show --workflow-id agentcore-strands-workflow-id-1
 ```
 
-Follow the Worker from the AgentCore side with `agentcore logs --runtime temporal_strands_worker`.
+Follow the Worker from the AgentCore side with `agentcore logs runtime --name temporal_strands_worker --tail`.

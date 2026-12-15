@@ -25,7 +25,7 @@ from nexus_completion_callbacks.service import (
 from tests.helpers import assert_eventually
 from tests.helpers.nexus import create_nexus_endpoint, delete_nexus_endpoint
 
-DEV_SERVER_DOWNLOAD_VERSION = "v1.9.2-nexus-handler-callbacks"
+DEV_SERVER_DOWNLOAD_VERSION = "v1.10.5-nexus-handler-callbacks"
 
 
 async def test_completion_callback_receives_operation_result(

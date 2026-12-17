@@ -1,10 +1,9 @@
 {
-  "$schema": "https://schema.agentcore.aws.dev/v1/agentcore.json",
-  "name": "TemporalStrandsAgent",
-  "version": 1,
+  "name": "TemporalAgent",
+  "version": 2,
   "managedBy": "CDK",
   "tags": {
-    "agentcore:project-name": "TemporalStrandsAgent"
+    "agentcore:project-name": "TemporalAgent"
   },
   "runtimes": [
     {
@@ -27,8 +26,8 @@
           "value": "<your-namespace>.<account>"
         },
         {
-          "name": "TEMPORAL_API_KEY",
-          "value": "<your-api-key>"
+          "name": "TEMPORAL_SECRET_ID",
+          "value": "temporal-strands-agent/keys"
         },
         {
           "name": "TEMPORAL_TASK_QUEUE",
@@ -62,7 +61,8 @@
         }
       },
       "additionalPolicies": [
-        "code-interpreter-policy.json"
+        "code-interpreter-policy.json",
+        "secrets-policy.json"
       ]
     }
   ],
@@ -74,8 +74,6 @@
   "agentCoreGateways": [],
   "policyEngines": [],
   "configBundles": [],
-  "abTests": [],
   "harnesses": [],
-  "datasets": [],
   "payments": []
 }

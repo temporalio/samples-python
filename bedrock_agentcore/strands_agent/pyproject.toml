@@ -11,7 +11,8 @@ dependencies = [
     "temporalio-strands-agents>=1.0.0",
     "strands-agents>=1.39.0",
     "bedrock-agentcore>=1.9.1",
-    "strands-agents-tools>=0.5.2",
+    "boto3",
+    "strands-agents-tools>=0.5.2,<0.9",
 ]
 
 [dependency-groups]

@@ -2254,6 +2254,7 @@ version = "0.1a1"
 source = { editable = "." }
 dependencies = [
     { name = "bedrock-agentcore" },
+    { name = "boto3" },
     { name = "strands-agents" },
     { name = "strands-agents-tools" },
     { name = "temporalio" },
@@ -2272,8 +2273,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bedrock-agentcore", specifier = ">=1.9.1" },
+    { name = "boto3" },
     { name = "strands-agents", specifier = ">=1.39.0" },
-    { name = "strands-agents-tools", specifier = ">=0.5.2" },
+    { name = "strands-agents-tools", specifier = ">=0.5.2,<0.9" },
     { name = "temporalio", specifier = "==1.38.0" },
     { name = "temporalio-strands-agents", specifier = ">=1.0.0" },
 ]

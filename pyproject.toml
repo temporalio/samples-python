@@ -52,10 +52,11 @@ google-adk = [
     "temporalio-google-adk[mcp]>=1.0.0",
     "temporalio[opentelemetry]",
     "google-adk>=2.2.0,<3",
+    "mcp>=2",
     "opentelemetry-exporter-prometheus>=0.48b0",
     "prometheus-client>=0.21",
 ]
-google-genai = ["temporalio-google-genai[mcp]>=1.0.0"]
+google-genai = ["temporalio-google-genai[mcp]>=1.0.0", "mcp>=2"]
 langfuse-tracing = [
     "openai>=1.4.0",
     "httpx>=0.28.1",
@@ -81,6 +82,7 @@ langgraph = [
     "temporalio-langsmith>=1.0.0",
 ]
 litellm = ["litellm>=1.85.0,<2"]
+llm-stream = ["openai>=1.4.0"]
 microsoft-agent-framework = [
     # Run the standalone MCP sample from microsoft_agent_framework_plugin/mcp.
     "temporalio-microsoft-agent-framework>=0.1.0 ; python_version >= '3.11'",

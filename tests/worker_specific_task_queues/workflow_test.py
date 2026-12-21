@@ -6,7 +6,6 @@ from unittest import mock
 import pytest
 from temporalio import activity, exceptions
 from temporalio.client import Client, WorkflowFailureError
-from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from worker_specific_task_queues import tasks
@@ -76,9 +75,7 @@ async def test_processing_fails_gracefully(client: Client):
         mock_del.assert_called_once()
 
 
-async def test_worker_runs(client: Client, env: WorkflowEnvironment):
-    if env.supports_time_skipping:
-        pytest.skip("Test server doesn't support listing workflows")
+async def test_worker_runs(client: Client):
     task_queue_name_distribution = str(uuid.uuid4())
     task_queue_workers = [str(uuid.uuid4()) for _ in range(3)]
 
@@ -107,24 +104,19 @@ async def test_worker_runs(client: Client, env: WorkflowEnvironment):
         for queue in task_queue_workers
     ]
 
-    # Should execute all fine
-    # p(pass| should fail) = 0.333 ^ (n_workers * n_iters)~ 6e-8
-    workflow_ids = [str(uuid.uuid4()) for _ in range(5)]
     async with worker_distribution, worker_1, worker_2, worker_3:
-        for workflow_id in workflow_ids:
-            result = await client.execute_workflow(
+        for _ in range(5):
+            handle = await client.start_workflow(
                 tasks.FileProcessing.run,
-                id=workflow_id,
+                id=str(uuid.uuid4()),
                 task_queue=task_queue_name_distribution,
             )
-            assert result == CHECKSUM
-    # Check all events take place on the same random worker
-    workflow_executions = {
-        check_sticky_activity_count(
-            item.to_json_dict()["events"], task_queue_name_distribution
-        )
-        async for item in client.list_workflows().map_histories()
-    }
-
-    # Each history has only a single sticky worker associated
-    assert workflow_executions == {1}
+            assert await handle.result() == CHECKSUM
+            # Each run should schedule its file activities on a single queue.
+            history = await handle.fetch_history()
+            assert (
+                check_sticky_activity_count(
+                    history.to_json_dict()["events"], task_queue_name_distribution
+                )
+                == 1
+            )

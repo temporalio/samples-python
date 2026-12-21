@@ -102,11 +102,15 @@ jobs:
 
   # Build and test the project
   build-lint-test:
+    name: build-lint-test (${{ matrix.python.version }}, ${{ matrix.os }})
     strategy:
       fail-fast: true
       matrix:
-        # The Gevent test step runs on the newest version; update it with this list.
-        python: ["3.11", "3.14"]
+        python:
+          - version: "3.11"
+          - version: "3.14"
+            # Gevent ships wheels for this Python version on all matrix runners.
+            gevent: true
         os: [ubuntu-latest, macos-arm, windows-latest]
         include:
           - os: macos-arm
@@ -122,7 +126,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           REF: ${{ github.ref }}
           MATRIX_OS: ${{ matrix.os }}
-          MATRIX_PYTHON: ${{ matrix.python }}
+          MATRIX_PYTHON: ${{ matrix.python.version }}
         shell: bash
         run: |
           echo "head_ref: ${HEAD_REF}, ref: ${REF}, os: ${MATRIX_OS}, python: ${MATRIX_PYTHON}"
@@ -131,7 +135,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
         with:
-          python-version: ${{ matrix.python }}
+          python-version: ${{ matrix.python.version }}
       # protoc is needed whenever uv builds temporalio from a git source
       # (e.g. when [tool.uv.sources] pins a branch while a feature is in
       # development). Kept on by default so we don't have to add and remove
@@ -146,9 +150,15 @@ jobs:
       - run: poe lint
         if: matrix.os == 'ubuntu-latest'
       - run: mkdir junit-xml
-      - run: poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}.xml
-      - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--time-skipping.xml
-      - run: poe test-external-storage -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--external-storage.xml
+      - run: poe test -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}.xml
+      - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--time-skipping.xml
+      - run: poe test-external-storage -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--external-storage.xml
+      - name: Gevent test
+        if: matrix.python.gevent
+        run: |
+          uv sync --group gevent
+          uv run gevent_async/test/run_combined.py
+
       # This must remain the last step since it downgrades pydantic
       - name: Uninstall pydantic
         shell: bash
@@ -156,19 +166,12 @@ jobs:
           echo y | uv run pip uninstall pydantic
           echo y | uv run pip uninstall pydantic-core
           uv run pip install pydantic==1.10
-          poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
-
-      # On the newest Python in the matrix, run the gevent sample
-      - name: Gevent test
-        if: ${{ matrix.python == '3.14' }}
-        run: |
-          uv sync --group gevent
-          uv run gevent_async/test/run_combined.py
+          poe test -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
 
       - name: Upload junit-xml artifacts
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         if: always()
         with:
-          name: junit-xml--${{github.run_id}}--${{github.run_attempt}}--${{ matrix.python }}--${{ matrix.os }}
+          name: junit-xml--${{github.run_id}}--${{github.run_attempt}}--${{ matrix.python.version }}--${{ matrix.os }}
           path: junit-xml
           retention-days: 14

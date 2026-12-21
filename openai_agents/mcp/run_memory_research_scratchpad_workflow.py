@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 
 from temporalio.client import Client
-from temporalio.contrib.openai_agents import OpenAIAgentsPlugin
 from temporalio.envconfig import ClientConfig
+from temporalio.openai_agents import OpenAIAgentsPlugin
 
 from openai_agents.mcp.workflows.memory_research_scratchpad_workflow import (
     MemoryResearchScratchpadWorkflow,
@@ -14,12 +14,8 @@ from openai_agents.mcp.workflows.memory_research_scratchpad_workflow import (
 async def main():
     config = ClientConfig.load_client_connect_config()
     config.setdefault("target_host", "localhost:7233")
-    client = await Client.connect(
-        **config,
-        plugins=[
-            OpenAIAgentsPlugin(),
-        ],
-    )
+    config["plugins"] = [*config.get("plugins", []), OpenAIAgentsPlugin()]
+    client = await Client.connect(**config)
 
     result = await client.execute_workflow(
         MemoryResearchScratchpadWorkflow.run,

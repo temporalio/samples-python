@@ -1,7 +1,6 @@
 name: Continuous Integration
 permissions:
   contents: read
-  actions: write
 on: # rebuild any PRs and main branch changes
   pull_request:
   push:
@@ -10,29 +9,132 @@ on: # rebuild any PRs and main branch changes
       - "releases/*"
 
 jobs:
+  detect-standalone-changes:
+    name: Detect standalone sample changes
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.changes.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - name: Build standalone project matrix
+        id: changes
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}"; then
+            changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
+          else
+            changed_files="$(git ls-files)"
+          fi
+
+          matrix_json="$({
+            for project in \
+              arize_tracing \
+              bedrock_agentcore/strands_agent \
+              lambda_worker \
+              nexus_serialization_context \
+              microsoft_agent_framework_plugin/mcp \
+              openai_agents/mcp_v2 \
+              trio_async
+            do
+              if grep -q "^${project}/" <<< "$changed_files"; then
+                printf '%s\n' "$project"
+              fi
+            done
+          } | jq -Rsc '
+            split("\n") | map(select(length > 0)) |
+            map(. as $project |
+              (if $project == "trio_async" then ["3.12", "3.13"] else ["3.11", "3.14"] end)[] |
+              {project: $project, python: .})
+          ')"
+
+          echo "matrix=$matrix_json" >> "$GITHUB_OUTPUT"
+
+  standalone-lint-test:
+    needs: detect-standalone-changes
+    if: needs.detect-standalone-changes.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect-standalone-changes.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --all-groups
+        working-directory: ${{ matrix.project }}
+      - run: uv run poe lint
+        working-directory: ${{ matrix.project }}
+      - run: uv run poe test
+        working-directory: ${{ matrix.project }}
+
+  standalone-checks:
+    name: Standalone checks
+    needs: [detect-standalone-changes, standalone-lint-test]
+    # Always report a result so this can be required even when no projects changed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify standalone results
+        env:
+          DETECTION_RESULT: ${{ needs.detect-standalone-changes.result }}
+          MATRIX: ${{ needs.detect-standalone-changes.outputs.matrix }}
+          TEST_RESULT: ${{ needs.standalone-lint-test.result }}
+        run: |
+          if [[ "$DETECTION_RESULT" != "success" ]]; then
+            echo "Standalone project detection did not succeed: $DETECTION_RESULT"
+            exit 1
+          fi
+          if [[ "$MATRIX" == "[]" && "$TEST_RESULT" == "skipped" ]]; then
+            echo "No standalone projects changed."
+          elif [[ "$TEST_RESULT" != "success" ]]; then
+            echo "Standalone lint and tests did not succeed: $TEST_RESULT"
+            exit 1
+          fi
+
   # Build and test the project
   build-lint-test:
     strategy:
       fail-fast: true
       matrix:
-        python: ["3.10", "3.14"]
-        os: [ubuntu-latest, macos-intel, macos-arm, windows-latest]
+        python:
+          - version: "3.11"
+          - version: "3.14"
+            # Gevent ships wheels for this Python version on all matrix runners.
+            gevent: true
+        os: [ubuntu-latest, macos-arm, windows-latest]
         include:
-          - os: macos-intel
-            runsOn: macos-15-intel
           - os: macos-arm
             runsOn: macos-latest
     runs-on: ${{ matrix.runsOn || matrix.os }}
+    # Normal matrix jobs finish in 4-7 minutes; without an explicit limit a
+    # hung test run burns GitHub's 6-hour default before failing.
+    timeout-minutes: 30
     steps:
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8
       - name: Print build information
-        run: "echo head_ref: ${{ github.head_ref }}, ref: ${{ github.ref }}, os: ${{ matrix.os }}, python: ${{ matrix.python }}"
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF: ${{ github.ref }}
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_PYTHON: ${{ matrix.python.version }}
+        shell: bash
+        run: |
+          echo "head_ref: ${HEAD_REF}, ref: ${REF}, os: ${MATRIX_OS}, python: ${MATRIX_PYTHON}"
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           submodules: recursive
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
         with:
-          python-version: ${{ matrix.python }}
+          python-version: ${{ matrix.python.version }}
       # protoc is needed whenever uv builds temporalio from a git source
       # (e.g. when [tool.uv.sources] pins a branch while a feature is in
       # development). Kept on by default so we don't have to add and remove
@@ -42,12 +144,17 @@ jobs:
           version: "23.x"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: uv tool install poethepoet
-      - run: uv sync --group=dsl --group=encryption --group=trio-async
+      - run: uv sync --group=dsl --group=encryption
+      # Lint results don't depend on the OS, so only the Linux jobs lint.
       - run: poe lint
+        if: matrix.os == 'ubuntu-latest'
       - run: mkdir junit-xml
-      - run: poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}.xml
-      - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--time-skipping.xml
-      - run: |
+      - run: poe test -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}.xml
+      - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--time-skipping.xml
+      - run: poe test-external-storage -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--external-storage.xml
+      - name: Gevent test
+        if: matrix.python.gevent
+        run: |
           uv sync --group gevent
           uv run gevent_async/test/run_combined.py
 
@@ -58,12 +165,12 @@ jobs:
           echo y | uv run pip uninstall pydantic
           echo y | uv run pip uninstall pydantic-core
           uv run pip install pydantic==1.10
-          poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
+          poe test -s --junit-xml=junit-xml/${{ matrix.python.version }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
 
       - name: Upload junit-xml artifacts
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         if: always()
         with:
-          name: junit-xml--${{github.run_id}}--${{github.run_attempt}}--${{ matrix.python }}--${{ matrix.os }}
+          name: junit-xml--${{github.run_id}}--${{github.run_attempt}}--${{ matrix.python.version }}--${{ matrix.os }}
           path: junit-xml
           retention-days: 14

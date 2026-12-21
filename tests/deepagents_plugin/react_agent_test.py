@@ -2,11 +2,12 @@ import uuid
 
 from langchain_core.messages import AIMessage
 from temporalio.client import Client
-from temporalio.contrib.deepagents import DeepAgentsPlugin
-from temporalio.contrib.deepagents.testing import mock_model_provider
+from temporalio.deepagents import DeepAgentsPlugin
+from temporalio.deepagents.testing import mock_model_provider
 from temporalio.worker import Worker
 
-from deepagents_plugin.react_agent.workflow import ReactAgent, get_weather
+from deepagents_plugin.react_agent.tools import get_weather
+from deepagents_plugin.react_agent.workflow import ReactAgent
 from tests.deepagents_plugin.helpers import INVOKE_TOOL, count_scheduled_activities
 
 

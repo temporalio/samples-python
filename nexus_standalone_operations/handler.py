@@ -34,7 +34,6 @@ class MyNexusServiceHandler:
     @nexus.temporal_operation
     async def hello(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: HelloInput,
     ) -> nexus.TemporalOperationResult[HelloOutput]:

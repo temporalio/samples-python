@@ -1,14 +1,14 @@
 # Deep Agents Samples
 
-These samples demonstrate the [Temporal Deep Agents plugin](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/deepagents),
+These samples demonstrate the [Temporal Deep Agents plugin](https://github.com/temporalio/ai-integrations/tree/main/python/deepagents),
 which makes [LangChain Deep Agents](https://github.com/langchain-ai/deepagents)
 durable. Build your agent with `create_deep_agent(...)` inside a
 `@workflow.defn` and add `DeepAgentsPlugin()` to your client — each LLM call and
 each I/O tool/backend operation becomes a Temporal Activity, while the agent's
 control loop runs (and deterministically replays) inside the Workflow.
 
-> **Experimental.** The `temporalio.contrib.deepagents` plugin is experimental
-> and its API may change.
+> **Public Preview.** The `temporalio.deepagents` plugin is in
+> [Public Preview](https://docs.temporal.io/develop/python/integrations/deepagents).
 
 `DeepAgentsPlugin` is a **client-level** plugin: add it to `Client.connect(...)`
 and the SDK propagates it to any Worker built from that client. Add it on exactly
@@ -21,11 +21,12 @@ one side.
 | [hello_world](hello_world) | Minimal single-shot Deep Agent; a bare `model=` string auto-routed through the model activity. Start here. |
 | [react_agent](react_agent) | Tool-calling loop showing the explicit per-tool choice: `activity_as_tool` for an existing activity, `tool_as_activity` for an I/O tool, plus per-agent `activity_options` via `create_temporal_deep_agent`. |
 | [human_in_the_loop](human_in_the_loop) | Pause on `interrupt_on` and resume via the native LangGraph protocol, mapped to a Temporal Query + Update. |
-| [continue_as_new](continue_as_new) | Long-running agent that carries messages and the model/tool result cache across continue-as-new via `run_deep_agent`. |
+| [continue_as_new](continue_as_new) | Long-running agent that carries messages and state files across continue-as-new via `run_deep_agent`. |
 | [filesystem_backend](filesystem_backend) | Durable real filesystem I/O by wrapping a `FilesystemBackend` in `TemporalBackend`. |
 | [subagents](subagents) | Durability propagates across the agent tree — sub-agent model calls become activities with no per-sub-agent wiring. |
 | [streaming](streaming) | Stream model chunks to external subscribers via `streaming_topic` + `WorkflowStream`, keeping the durable result identical. |
 | [langsmith_tracing](langsmith_tracing) | Compose `DeepAgentsPlugin` with `LangSmithPlugin` for durable execution + LLM tracing. |
+| [external_storage](external_storage) | Native External Storage for a 6 MiB tool result; scripted model, no API keys. |
 
 ## Prerequisites
 
@@ -40,23 +41,15 @@ one side.
    uv sync --group deepagents
    ```
 
-   > The Deep Agents plugin ships as the `temporalio[deepagents]` extra. It
-   > is merged to `sdk-python` `main` but the current PyPI release (1.31.0)
-   > predates the merge and does not carry the extra, so the `deepagents`
-   > group above does not include it yet. Until a release ships the extra
-   > (> 1.31.0), install it from main:
-   >
-   > ```bash
-   > uv pip install "temporalio[deepagents] @ git+https://github.com/temporalio/sdk-python.git"
-   > ```
-   >
-   > This builds the SDK from source (including its Rust core), so expect a
-   > few minutes on first install. Once a release with the extra is on PyPI
-   > this step goes away: `temporalio[deepagents]` joins the `deepagents`
-   > group and a plain `uv sync --group deepagents` is all you need.
+   > The group installs the standalone `temporalio-deepagents` and
+   > `temporalio-langsmith` packages plus the Anthropic provider package. Requires
+   > Temporal Python SDK 1.36.0 or later and Python >= 3.11 — on older interpreters the group resolves to nothing
+   > and the samples are skipped.
 
-2. Configure a model provider. The samples use
-   `anthropic:claude-sonnet-4-5`, which needs an Anthropic API key:
+2. Configure a model provider. Most samples use
+   `anthropic:claude-sonnet-4-5`, which needs an Anthropic API key. The
+   [external_storage](external_storage) sample uses a scripted model and needs
+   no provider credentials:
 
    ```bash
    export ANTHROPIC_API_KEY=...
@@ -74,39 +67,34 @@ one side.
 
 ## Running a Sample
 
-> **Use `uv run --no-sync`.** Because the plugin is installed out-of-band
-> from sdk-python main (see Prerequisites) and is not yet in any dependency
-> group, a bare `uv run` or `uv sync` re-syncs the environment to the lockfile
-> first and uninstalls it. `--no-sync` runs against the environment as-is.
-> (Once a released `temporalio[deepagents]` joins the `deepagents` group, the
-> flag becomes unnecessary.)
-
 Most samples have two scripts. Start the Worker first, then the Workflow starter
 in a separate terminal:
 
 ```bash
 # Terminal 1: start the Worker
-uv run --no-sync deepagents_plugin/<sample>/run_worker.py
+uv run deepagents_plugin/<sample>/run_worker.py
 
 # Terminal 2: start the Workflow
-uv run --no-sync deepagents_plugin/<sample>/run_workflow.py
+uv run deepagents_plugin/<sample>/run_workflow.py
 ```
 
 For example, to run the hello world sample:
 
 ```bash
 # Terminal 1
-uv run --no-sync deepagents_plugin/hello_world/run_worker.py
+uv run deepagents_plugin/hello_world/run_worker.py
 
 # Terminal 2
-uv run --no-sync deepagents_plugin/hello_world/run_workflow.py
+uv run deepagents_plugin/hello_world/run_workflow.py
 ```
 
-The `langsmith_tracing` sample instead bundles the worker and starter into a
-single driver:
+The `langsmith_tracing` and `external_storage` samples instead bundle the worker
+and starter into a single driver. The storage sample also needs a mock S3 service;
+see its [setup instructions](external_storage):
 
 ```bash
-uv run --no-sync deepagents_plugin/langsmith_tracing/main.py
+uv run deepagents_plugin/langsmith_tracing/main.py
+uv run deepagents_plugin/external_storage/main.py
 ```
 
 ## Key Features Demonstrated
@@ -119,16 +107,18 @@ uv run --no-sync deepagents_plugin/langsmith_tracing/main.py
   `tool_as_activity`, and `TemporalBackend` move I/O out of workflow code.
 - **Human-in-the-loop** — the native LangGraph `interrupt_on` return value
   mapped to a Temporal Query and Update.
-- **Long-lived agents** — `run_deep_agent(...)` carries messages and the result
-  cache across server-suggested (or explicitly thresholded) continue-as-new.
+- **Long-lived agents** — `run_deep_agent(...)` carries messages and state files
+  across server-suggested (or explicitly thresholded) continue-as-new.
 - **Sub-agent durability** — sub-agents inherit the durable model object with no
   extra wiring.
 - **Streaming** — forward model chunks to external subscribers while keeping the
   durable result unchanged.
 - **Observability** — compose with `LangSmithPlugin` for tracing.
+- **Large payload storage** — configure native `ExternalStorage` on the client's
+  data converter to offload a 6 MiB tool result and the following model input.
 
 ## Related
 
-- [Temporal Deep Agents plugin](https://github.com/temporalio/sdk-python/tree/main/temporalio/contrib/deepagents)
+- [Temporal Deep Agents plugin](https://github.com/temporalio/ai-integrations/tree/main/python/deepagents)
 - [LangChain Deep Agents](https://github.com/langchain-ai/deepagents)
 - [langgraph_plugin](../langgraph_plugin) — for agents built directly as LangGraph graphs

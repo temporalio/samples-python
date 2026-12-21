@@ -5,8 +5,8 @@ import sys
 
 from langsmith import traceable
 from temporalio.client import Client
-from temporalio.contrib.langsmith import LangSmithPlugin
 from temporalio.envconfig import ClientConfig
+from temporalio.langsmith import LangSmithPlugin
 
 from langsmith_tracing.basic.workflows import BasicLLMWorkflow
 
@@ -33,10 +33,8 @@ async def main() -> str:
         add_temporal_runs=add_temporal_runs,
     )
 
-    client = await Client.connect(
-        **config,
-        plugins=[plugin],
-    )
+    config["plugins"] = [*config.get("plugins", []), plugin]
+    client = await Client.connect(**config)
 
     result = await client.execute_workflow(
         BasicLLMWorkflow.run,

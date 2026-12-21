@@ -26,25 +26,22 @@ turn and every tool call is a durable activity.
 ## Running the Sample
 
 Prerequisites: Python >= 3.11 with the [suite setup](../README.md#prerequisites)
-applied (interim plugin install), an `ANTHROPIC_API_KEY` in your
+applied, an `ANTHROPIC_API_KEY` in your
 environment, and a running Temporal dev server (`temporal server start-dev`).
-
-> The experimental plugin is not in the `deepagents` group — install it as shown
-> in the [suite README](../README.md#prerequisites) and run with `--no-sync`, or
-> a bare `uv run`/`uv sync` re-syncs the environment and uninstalls it.
 
 ```bash
 # Terminal 1
-uv run --no-sync deepagents_plugin/react_agent/run_worker.py
+uv run deepagents_plugin/react_agent/run_worker.py
 
 # Terminal 2
-uv run --no-sync deepagents_plugin/react_agent/run_workflow.py
+uv run deepagents_plugin/react_agent/run_workflow.py
 ```
 
 ## Files
 
 | File | Description |
 |------|-------------|
-| `workflow.py` | `get_weather` activity, `web_search` tool, and the `ReactAgent` workflow |
+| `tools.py` | `get_weather` activity and `web_search` tool, wrapped at module level |
+| `workflow.py` | The `ReactAgent` workflow, which imports the tools under `imports_passed_through()` |
 | `run_worker.py` | Adds `DeepAgentsPlugin`, registers `get_weather`, starts the worker |
 | `run_workflow.py` | Executes the workflow and prints the result |

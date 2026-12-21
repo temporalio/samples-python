@@ -2,8 +2,8 @@ import asyncio
 import json
 
 from temporalio.client import Client
-from temporalio.contrib.openai_agents import OpenAIAgentsPlugin
 from temporalio.envconfig import ClientConfig
+from temporalio.openai_agents import OpenAIAgentsPlugin
 
 from openai_agents.handoffs.workflows.message_filter_workflow import (
     MessageFilterWorkflow,
@@ -15,12 +15,8 @@ async def main():
     config.setdefault("target_host", "localhost:7233")
 
     # Create client connected to server at the given address
-    client = await Client.connect(
-        **config,
-        plugins=[
-            OpenAIAgentsPlugin(),
-        ],
-    )
+    config["plugins"] = [*config.get("plugins", []), OpenAIAgentsPlugin()]
+    client = await Client.connect(**config)
 
     # Execute a workflow
     result = await client.execute_workflow(

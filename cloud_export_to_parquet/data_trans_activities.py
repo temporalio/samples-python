@@ -6,7 +6,7 @@ from typing import List
 import boto3
 import pandas as pd
 import temporalio.api.export.v1 as export
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToDict
 from temporalio import activity
 
 
@@ -57,53 +57,57 @@ def data_trans_and_land(activity_input: DataTransAndLandActivityInput) -> str:
 
 def get_data_from_object_key(
     bucket_name: str, object_key: str
-) -> export.WorkflowExecutions:
+) -> export.ExportedExecutions:
     """Function that get object by key."""
-    v = export.WorkflowExecutions()
-
     s3 = boto3.client("s3")
     try:
         data = s3.get_object(Bucket=bucket_name, Key=object_key)["Body"].read()
     except Exception as e:
         activity.logger.error(f"Error reading object: {e}")
         raise e
-    v.ParseFromString(data)
-    return v
+    # Legacy WorkflowExecutions.items uses the same protobuf field as workflows.
+    return export.ExportedExecutions.FromString(data)
 
 
-def convert_proto_to_parquet_flatten(wfs: export.WorkflowExecutions) -> pd.DataFrame:
-    """Function that convert flatten proto data to parquet."""
-    dfs = []
-    for wf in wfs.items:
-        start_attributes = wf.history.events[
-            0
-        ].workflow_execution_started_event_attributes
-        histories = wf.history
-        json_str = MessageToJson(histories)
-        row = {
-            "WorkflowID": start_attributes.workflow_id,
-            "RunID": start_attributes.original_execution_run_id,
-            "Histories": json.loads(json_str),
-        }
-        dfs.append(pd.DataFrame([row]))
-    df = pd.concat(dfs, ignore_index=True)
-    rows_flatten = []
-    for _, row in df.iterrows():
-        wf_histories_raw = row["Histories"]["events"]
-        worfkow_id = row["WorkflowID"]
-        run_id = row["RunID"]
-        for history_event in wf_histories_raw:
-            row_flatten = pd.json_normalize(history_event, sep="_")
-            skip_name = ["payloads", "."]
-            columns_to_drop = [
-                col for col in row_flatten.columns for skip in skip_name if skip in col
-            ]
-            row_flatten.drop(columns_to_drop, axis=1, inplace=True)
-            row_flatten.insert(0, "WorkflowId", worfkow_id)
-            row_flatten.insert(1, "RunId", run_id)
-            rows_flatten.append(row_flatten)
-    df_flatten = pd.concat(rows_flatten, ignore_index=True)
-    return df_flatten
+def convert_proto_to_parquet_flatten(
+    executions: export.ExportedExecutions,
+) -> pd.DataFrame:
+    """Flatten one row per workflow history event or standalone activity execution."""
+    rows = []
+    for workflow in executions.workflows:
+        events = workflow.history.events
+        start_attributes = events[0].workflow_execution_started_event_attributes
+        for event in events:
+            rows.append(
+                {
+                    "WorkflowId": start_attributes.workflow_id,
+                    "RunId": start_attributes.original_execution_run_id,
+                    **MessageToDict(event),
+                }
+            )
+
+    for activity_execution in executions.activities:
+        response = activity_execution.activity
+        details = MessageToDict(response)
+        if "callbacks" in details:
+            # Callback triggers can contain empty protobuf messages that Parquet cannot store as structs.
+            details["callbacks"] = json.dumps(details["callbacks"])
+        rows.append(
+            {
+                "ActivityId": response.info.activity_id,
+                "RunId": response.info.run_id or response.run_id,
+                "activity": details,
+            }
+        )
+
+    if not rows:
+        raise ValueError("Export contains no workflow history events or activities")
+
+    flattened = pd.json_normalize(rows, sep="_")
+    columns_to_drop = [
+        column for column in flattened.columns if "payloads" in column or "." in column
+    ]
+    return flattened.drop(columns=columns_to_drop)
 
 
 def save_to_sink(data: pd.DataFrame, s3_bucket: str, write_path: str) -> str:

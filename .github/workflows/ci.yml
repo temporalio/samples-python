@@ -102,6 +102,7 @@ jobs:
 
   # Build and test the project
   build-lint-test:
+    name: build-lint-test (${{ matrix.python.version }}, ${{ matrix.os }})
     strategy:
       fail-fast: true
       matrix:

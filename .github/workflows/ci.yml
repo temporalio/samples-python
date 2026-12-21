@@ -38,6 +38,7 @@ jobs:
               nexus_serialization_context \
               microsoft_agent_framework_plugin/mcp \
               openai_agents/mcp_v2 \
+              pydantic_ai_plugin \
               trio_async
             do
               if grep -q "^${project}/" <<< "$changed_files"; then
@@ -47,7 +48,9 @@ jobs:
           } | jq -Rsc '
             split("\n") | map(select(length > 0)) |
             map(. as $project |
-              (if $project == "trio_async" then ["3.12", "3.13"] else ["3.11", "3.14"] end)[] |
+              (if $project == "trio_async" then ["3.12", "3.13"]
+               elif $project == "pydantic_ai_plugin" then ["3.10", "3.14"]
+               else ["3.11", "3.14"] end)[] |
               {project: $project, python: .})
           ')"
 

@@ -8,8 +8,8 @@ durable proxy with `temporal_mcp_server(...)`.
 Review the integration [prerequisites](../README.md#prerequisites), including a
 running Temporal dev server and an `OPENAI_API_KEY`, before running the sample.
 
-The sample has its own uv project because other samples still require MCP SDK
-v1. Change to the sample directory before running it:
+The sample is a standalone uv project with its own dependencies and lockfile.
+Change to the sample directory before running it:
 
 ```bash
 cd openai_agents/mcp_v2

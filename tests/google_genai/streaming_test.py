@@ -1,10 +1,12 @@
 import uuid
+from collections.abc import AsyncGenerator
 from datetime import timedelta
+from typing import Any, cast
 
 from google.genai import types
 from temporalio.client import Client
-from temporalio.contrib.google_genai.testing import GeminiTestServer, text_response
 from temporalio.contrib.workflow_streams import WorkflowStreamClient
+from temporalio.google_genai.testing import GeminiTestServer, text_response
 from temporalio.worker import Worker
 
 from google_genai.streaming.workflow import StreamingWorkflow
@@ -33,17 +35,23 @@ async def test_streaming_publishes_to_workflow_stream(client: Client) -> None:
             execution_timeout=timedelta(seconds=15),
         )
 
-        # Consume the published chunk from the "gemini" topic.
+        # Consume the published chunk from the "gemini" topic. Close the
+        # subscription explicitly instead of leaving the generator to the
+        # garbage collector.
         stream = WorkflowStreamClient.create(client, wf_id)
         received: list[types.GenerateContentResponse] = []
-        async for item in stream.subscribe(
+        items = stream.subscribe(
             ["gemini"],
             from_offset=0,
             result_type=types.GenerateContentResponse,
             poll_cooldown=timedelta(milliseconds=20),
-        ):
-            received.append(item.data)
-            break  # one scripted chunk
+        )
+        try:
+            async for item in items:
+                received.append(item.data)
+                break  # one scripted chunk
+        finally:
+            await cast(AsyncGenerator[Any, None], items).aclose()
 
         await handle.signal(StreamingWorkflow.finish)
         result = await handle.result()

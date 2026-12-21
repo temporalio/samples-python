@@ -1,7 +1,6 @@
 name: Continuous Integration
 permissions:
   contents: read
-  actions: write
 on: # rebuild any PRs and main branch changes
   pull_request:
   push:
@@ -14,22 +13,23 @@ jobs:
     name: Detect standalone sample changes
     runs-on: ubuntu-latest
     outputs:
-      projects: ${{ steps.changes.outputs.projects }}
+      matrix: ${{ steps.changes.outputs.matrix }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
-      # Automatically discover standalone samples
+      # Automatically discover standalone samples with lint and test tasks.
       - name: Build standalone project matrix
         id: changes
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import json
           import os
           import subprocess
+          import tomllib
           from pathlib import Path
 
           from scripts.run_root_tool import find_nested_projects
@@ -39,38 +39,42 @@ jobs:
               ["git", "cat-file", "-e", f"{base}^{{commit}}"],
               check=False,
           ).returncode == 0:
-              changed_output = subprocess.check_output(
-                  ["git", "diff", "--name-only", base, os.environ["GITHUB_SHA"]],
-                  text=True,
-              )
+              git_command = ["git", "diff", "--name-only", base, os.environ["GITHUB_SHA"]]
           else:
-              changed_output = subprocess.check_output(
-                  ["git", "ls-files"],
-                  text=True,
-              )
+              git_command = ["git", "ls-files"]
+          changed_files = subprocess.check_output(git_command, text=True).splitlines()
 
-          changed_files = changed_output.splitlines()
-          projects = [
-              project
-              for project in find_nested_projects(Path.cwd())
-              if any(
-                  path == project or path.startswith(f"{project}/")
-                  for path in changed_files
-              )
-          ]
+          python_versions = {
+              "temporal_mcp": ("3.10", "3.14"),
+              "trio_async": ("3.12", "3.13"),
+          }
+          matrix = []
+          for project in find_nested_projects(Path.cwd()):
+              if not any(path.startswith(f"{project}/") for path in changed_files):
+                  continue
+              directory = Path(project)
+              if not (directory / "uv.lock").is_file():
+                  continue
+              with (directory / "pyproject.toml").open("rb") as manifest:
+                  config = tomllib.load(manifest)
+              tasks = config.get("tool", {}).get("poe", {}).get("tasks", {})
+              if {"lint", "test"} <= tasks.keys():
+                  matrix.extend(
+                      {"project": project, "python": version}
+                      for version in python_versions.get(project, ("3.11", "3.14"))
+                  )
+
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"projects={json.dumps(projects)}\n")
+              output.write(f"matrix={json.dumps(matrix)}\n")
           PY
 
   standalone-lint-test:
-    name: Standalone (${{ matrix.project }}, Python ${{ matrix.python }})
     needs: detect-standalone-changes
-    if: needs.detect-standalone-changes.outputs.projects != '[]'
+    if: needs.detect-standalone-changes.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.14"]
-        project: ${{ fromJSON(needs.detect-standalone-changes.outputs.projects) }}
+        include: ${{ fromJSON(needs.detect-standalone-changes.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,26 +90,57 @@ jobs:
       - run: uv run poe test
         working-directory: ${{ matrix.project }}
 
+  standalone-checks:
+    name: Standalone checks
+    needs: [detect-standalone-changes, standalone-lint-test]
+    # Always report a result so this can be required even when no projects changed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify standalone results
+        env:
+          DETECTION_RESULT: ${{ needs.detect-standalone-changes.result }}
+          MATRIX: ${{ needs.detect-standalone-changes.outputs.matrix }}
+          TEST_RESULT: ${{ needs.standalone-lint-test.result }}
+        run: |
+          if [[ "$DETECTION_RESULT" != "success" ]]; then
+            echo "Standalone project detection did not succeed: $DETECTION_RESULT"
+            exit 1
+          fi
+          if [[ "$MATRIX" == "[]" && "$TEST_RESULT" == "skipped" ]]; then
+            echo "No standalone projects changed."
+          elif [[ "$TEST_RESULT" != "success" ]]; then
+            echo "Standalone lint and tests did not succeed: $TEST_RESULT"
+            exit 1
+          fi
+
   # Build and test the project
   build-lint-test:
     strategy:
       fail-fast: true
       matrix:
-        python: ["3.10", "3.14"]
-        os: [ubuntu-latest, macos-intel, macos-arm, windows-latest]
+        # The Gevent test step runs on the newest version; update it with this list.
+        python: ["3.11", "3.14"]
+        os: [ubuntu-latest, macos-arm, windows-latest]
         include:
-          - os: macos-intel
-            runsOn: macos-15-intel
           - os: macos-arm
             runsOn: macos-latest
     runs-on: ${{ matrix.runsOn || matrix.os }}
-    # Normal matrix jobs finish in 7-14 minutes; without an explicit limit a
+    # Normal matrix jobs finish in 4-7 minutes; without an explicit limit a
     # hung test run burns GitHub's 6-hour default before failing.
     timeout-minutes: 30
     steps:
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8
       - name: Print build information
-        run: "echo head_ref: ${{ github.head_ref }}, ref: ${{ github.ref }}, os: ${{ matrix.os }}, python: ${{ matrix.python }}"
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF: ${{ github.ref }}
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_PYTHON: ${{ matrix.python }}
+        shell: bash
+        run: |
+          echo "head_ref: ${HEAD_REF}, ref: ${REF}, os: ${MATRIX_OS}, python: ${MATRIX_PYTHON}"
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           submodules: recursive
@@ -121,11 +156,14 @@ jobs:
           version: "23.x"
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: uv tool install poethepoet
-      - run: uv sync --group=dsl --group=encryption --group=trio-async
+      - run: uv sync --group=dsl --group=encryption
+      # Lint results don't depend on the OS, so only the Linux jobs lint.
       - run: poe lint
+        if: matrix.os == 'ubuntu-latest'
       - run: mkdir junit-xml
       - run: poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}.xml
       - run: poe test -s --workflow-environment time-skipping --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--time-skipping.xml
+      - run: poe test-external-storage -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--external-storage.xml
       # This must remain the last step since it downgrades pydantic
       - name: Uninstall pydantic
         shell: bash
@@ -135,9 +173,9 @@ jobs:
           uv run pip install pydantic==1.10
           poe test -s --junit-xml=junit-xml/${{ matrix.python }}--${{ matrix.os }}--pydantic-v1.xml tests/pydantic_converter_v1/workflow_test.py
 
-      # On latest, run gevent test
+      # On the newest Python in the matrix, run the gevent sample
       - name: Gevent test
-        if: ${{ matrix.python == '3.12' }}
+        if: ${{ matrix.python == '3.14' }}
         run: |
           uv sync --group gevent
           uv run gevent_async/test/run_combined.py

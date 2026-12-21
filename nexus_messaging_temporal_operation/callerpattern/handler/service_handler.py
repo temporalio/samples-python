@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import nexusrpc
 from temporalio import nexus
-from temporalio.client import Client, WorkflowHandle
+from temporalio.client import Client, WorkflowHandle, WorkflowUpdateStage
 
 from nexus_messaging_temporal_operation.callerpattern.handler.workflows import (
     GreetingWorkflow,
@@ -50,7 +50,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_languages(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguagesInput,
     ) -> nexus.TemporalOperationResult[GetLanguagesOutput]:
@@ -62,7 +61,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def get_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: GetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -76,7 +74,6 @@ class NexusGreetingServiceHandler:
     @nexus.temporal_operation
     async def set_language(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: SetLanguageInput,
     ) -> nexus.TemporalOperationResult[Language]:
@@ -84,12 +81,12 @@ class NexusGreetingServiceHandler:
             get_workflow_id(input.user_id),
             GreetingWorkflow.set_language_using_activity,
             input,
+            wait_for_stage=WorkflowUpdateStage.ACCEPTED,
         )
 
     @nexus.temporal_operation
     async def approve(
         self,
-        _ctx: nexus.TemporalStartOperationContext,
         client: nexus.TemporalNexusClient,
         input: ApproveInput,
     ) -> nexus.TemporalOperationResult[ApproveOutput]:

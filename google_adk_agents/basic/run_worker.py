@@ -4,7 +4,7 @@ import asyncio
 import os
 
 from temporalio.client import Client
-from temporalio.contrib.google_adk_agents import GoogleAdkPlugin
+from temporalio.google_adk import GoogleAdkPlugin
 from temporalio.worker import Worker
 
 from google_adk_agents.basic.workflows.hello_world_workflow import (
@@ -24,7 +24,6 @@ async def main():
         client,
         task_queue="google-adk-agents-basic",
         workflows=[HelloWorldAgentWorkflow],
-        plugins=[plugin],
     )
     await worker.run()
     # @@@SNIPEND

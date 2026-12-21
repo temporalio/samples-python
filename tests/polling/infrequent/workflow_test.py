@@ -1,18 +1,51 @@
+import dataclasses
 import uuid
+from datetime import timedelta
+from typing import Any
 
-import pytest
+from temporalio import workflow
 from temporalio.client import Client
-from temporalio.testing import WorkflowEnvironment
-from temporalio.worker import Worker
+from temporalio.worker import (
+    Interceptor,
+    StartActivityInput,
+    Worker,
+    WorkflowInboundInterceptor,
+    WorkflowInterceptorClassInput,
+    WorkflowOutboundInterceptor,
+)
 
 from polling.infrequent.activities import compose_greeting
 from polling.infrequent.workflows import GreetingWorkflow
 
 
-async def test_infrequent_polling_workflow(client: Client, env: WorkflowEnvironment):
-    if not env.supports_time_skipping:
-        pytest.skip("Too slow to test with time-skipping disabled")
+class _OneSecondRetries(Interceptor):
+    """Retries Activities after 1 second instead of the sample's 60.
 
+    The time-skipping test server does not skip an Activity's retry backoff, so
+    the sample's four 60-second retries would take four real minutes.
+    """
+
+    def workflow_interceptor_class(
+        self, input: WorkflowInterceptorClassInput
+    ) -> type[WorkflowInboundInterceptor]:
+        return _Inbound
+
+
+class _Inbound(WorkflowInboundInterceptor):
+    def init(self, outbound: WorkflowOutboundInterceptor) -> None:
+        super().init(_Outbound(outbound))
+
+
+class _Outbound(WorkflowOutboundInterceptor):
+    def start_activity(self, input: StartActivityInput) -> workflow.ActivityHandle[Any]:
+        assert input.retry_policy is not None
+        input.retry_policy = dataclasses.replace(
+            input.retry_policy, initial_interval=timedelta(seconds=1)
+        )
+        return super().start_activity(input)
+
+
+async def test_infrequent_polling_workflow(client: Client):
     # Start a worker that hosts the workflow and activity implementations.
     task_queue = f"tq-{uuid.uuid4()}"
     async with Worker(
@@ -20,6 +53,7 @@ async def test_infrequent_polling_workflow(client: Client, env: WorkflowEnvironm
         task_queue=task_queue,
         workflows=[GreetingWorkflow],
         activities=[compose_greeting],
+        interceptors=[_OneSecondRetries()],
     ):
         handle = await client.start_workflow(
             GreetingWorkflow.run,

@@ -41,7 +41,7 @@ uv sync --group external-storage
 In a dedicated terminal:
 
 ```bash
-uv run external_storage/s3.py
+uv run --group external-storage external_storage/s3.py
 ```
 
 This starts a local S3-compatible server on port 5000 and creates the `temporal-payloads`
@@ -52,7 +52,7 @@ bucket. Leave it running for the duration of the sample.
 In a second terminal:
 
 ```bash
-uv run external_storage/worker.py
+uv run --group external-storage external_storage/worker.py
 ```
 
 ## 4. Run the starter
@@ -60,7 +60,7 @@ uv run external_storage/worker.py
 In a third terminal:
 
 ```bash
-uv run external_storage/starter.py
+uv run --group external-storage external_storage/starter.py
 ```
 
 Example output:
@@ -81,7 +81,7 @@ external storage references. The codec server serves both transformations on dem
 for the Temporal Web UI. Run it in a fourth terminal:
 
 ```bash
-uv run external_storage/codec_server.py
+uv run --group external-storage external_storage/codec_server.py
 ```
 
 In the Temporal Web UI (http://localhost:8233), open Settings → Data Encoder and set

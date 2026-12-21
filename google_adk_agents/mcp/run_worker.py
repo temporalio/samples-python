@@ -4,7 +4,7 @@ import asyncio
 import os
 
 from temporalio.client import Client
-from temporalio.contrib.google_adk_agents import (
+from temporalio.google_adk import (
     GoogleAdkPlugin,
     TemporalMcpToolSetProvider,
 )
@@ -28,7 +28,6 @@ async def main():
         client,
         task_queue="google-adk-agents-mcp",
         workflows=[EchoMcpWorkflow],
-        plugins=[plugin],
     )
     await worker.run()
     # @@@SNIPEND

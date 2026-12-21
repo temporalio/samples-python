@@ -18,40 +18,55 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
+      # Automatically discover standalone samples with lint and test tasks.
       - name: Build standalone project matrix
         id: changes
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}"; then
-            changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
-          else
-            changed_files="$(git ls-files)"
-          fi
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import tomllib
+          from pathlib import Path
 
-          matrix_json="$({
-            for project in \
-              arize_tracing \
-              bedrock_agentcore/strands_agent \
-              lambda_worker \
-              nexus_serialization_context \
-              microsoft_agent_framework_plugin/mcp \
-              openai_agents/mcp_v2 \
-              trio_async
-            do
-              if grep -q "^${project}/" <<< "$changed_files"; then
-                printf '%s\n' "$project"
-              fi
-            done
-          } | jq -Rsc '
-            split("\n") | map(select(length > 0)) |
-            map(. as $project |
-              (if $project == "trio_async" then ["3.12", "3.13"] else ["3.11", "3.14"] end)[] |
-              {project: $project, python: .})
-          ')"
+          from scripts.run_root_tool import find_nested_projects
 
-          echo "matrix=$matrix_json" >> "$GITHUB_OUTPUT"
+          base = os.environ.get("BASE_SHA")
+          if base and subprocess.run(
+              ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+              check=False,
+          ).returncode == 0:
+              git_command = ["git", "diff", "--name-only", base, os.environ["GITHUB_SHA"]]
+          else:
+              git_command = ["git", "ls-files"]
+          changed_files = subprocess.check_output(git_command, text=True).splitlines()
+
+          python_versions = {
+              "temporal_mcp": ("3.10", "3.14"),
+              "trio_async": ("3.12", "3.13"),
+          }
+          matrix = []
+          for project in find_nested_projects(Path.cwd()):
+              if not any(path.startswith(f"{project}/") for path in changed_files):
+                  continue
+              directory = Path(project)
+              if not (directory / "uv.lock").is_file():
+                  continue
+              with (directory / "pyproject.toml").open("rb") as manifest:
+                  config = tomllib.load(manifest)
+              tasks = config.get("tool", {}).get("poe", {}).get("tasks", {})
+              if {"lint", "test"} <= tasks.keys():
+                  matrix.extend(
+                      {"project": project, "python": version}
+                      for version in python_versions.get(project, ("3.11", "3.14"))
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"matrix={json.dumps(matrix)}\n")
+          PY
 
   standalone-lint-test:
     needs: detect-standalone-changes

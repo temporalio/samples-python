@@ -14,14 +14,14 @@ worker:
     uv run dsl/worker.py
 
 This will start the worker. Then, in another terminal, run the following to execute a workflow of steps defined in
-[workflow1.yaml](dsl/workflow1.yaml):
+[workflow1.yaml](workflow1.yaml):
 
     uv run dsl/starter.py dsl/workflow1.yaml
 
 This will run the workflow and show the final variables that the workflow returns. Looking in the worker terminal, each
 step executed will be visible.
 
-Similarly we can do the same for the more advanced [workflow2.yaml](dsl/workflow2.yaml) file:
+Similarly we can do the same for the more advanced [workflow2.yaml](workflow2.yaml) file:
 
     uv run dsl/starter.py dsl/workflow2.yaml
 

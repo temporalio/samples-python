@@ -115,7 +115,7 @@ dependencies = [
     { name = "frozenlist" },
     { name = "multidict" },
     { name = "propcache" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
     { name = "yarl" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/93/2f/6a91adaa2dc26877d6ed2f54c0370c8910f019db7d77c5c6a194611e93ea/aiohttp-3.14.4.tar.gz", hash = "sha256:831fc5bd39ec2517851e348f613ddb5447a47cf4b71cb09845af7ad7ed45d8f9", size = 8077839, upload-time = "2026-10-05T17:43:48.309Z" }
@@ -279,7 +279,7 @@ version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "frozenlist" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/61/62/06741b579156360248d1ec624842ad0edf697050bbaf7c3e46394e106ad1/aiosignal-1.4.0.tar.gz", hash = "sha256:f47eecd9468083c2029cc99945502cb7708b082c232f9aca65da147157b251c7", size = 25007, upload-time = "2025-07-03T22:54:43.528Z" }
 wheels = [
@@ -347,7 +347,7 @@ version = "4.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/61/cc/a381afa6efea9f496eff839d4a6a1aed3bfafc7b3ab4b0d1b243a12573dd/anyio-4.14.2.tar.gz", hash = "sha256:cfa139f3ed1a23ee8f88a145ddb5ac7605b8bbfd8592baacd7ce3d8bb4313c7f", size = 260176, upload-time = "2026-07-12T20:29:07.082Z" }
 wheels = [
@@ -480,9 +480,9 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 dependencies = [
-    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
-    { name = "jmespath", marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
-    { name = "s3transfer", version = "0.19.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
+    { name = "jmespath", marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
+    { name = "s3transfer", version = "0.19.3", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/24/43/993eec3594eab145ec751af0ef1dadbad0beb01b304b99d7ed0b68c31a71/boto3-1.44.9.tar.gz", hash = "sha256:da4199076833547445a7181e38e833f476808142df95084b2b46c8b2a107aa66", size = 112771, upload-time = "2026-11-21T01:33:36.737Z" }
 wheels = [
@@ -522,9 +522,9 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 dependencies = [
-    { name = "jmespath", marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
-    { name = "python-dateutil", marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
-    { name = "urllib3", marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "jmespath", marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
+    { name = "python-dateutil", marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
+    { name = "urllib3", marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/04/10/cf5cb95dee4b956eb785e5225aa47054872bbcf263241e926fa796c388ce/botocore-1.44.9.tar.gz", hash = "sha256:1f783e0b31f0053f41f4239b7a7e2e73957f25cdc6b2f45d113f1b575a4db10b", size = 17206061, upload-time = "2026-11-21T01:33:31.469Z" }
 wheels = [
@@ -554,7 +554,7 @@ name = "cffi"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/eb/56/b1ba7935a17738ae8453301356628e8147c79dbb825bcbc73dc7401f9846/cffi-2.0.0.tar.gz", hash = "sha256:44d1b5909021139fe36001ae048dbdde8214afa20200eda0f64c068cac5d5529", size = 523588, upload-time = "2025-09-08T23:24:04.541Z" }
 wheels = [
@@ -750,7 +750,7 @@ name = "click"
 version = "8.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/23/e4/796662cd90cf80e3a363c99db2b88e0e394b988a575f60a17e16440cd011/click-8.4.0.tar.gz", hash = "sha256:638f1338fe1235c8f4e008e4a8a254fb5c5fbdcbb40ece3c9142ebb78e792973", size = 350843, upload-time = "2026-05-17T00:47:58.425Z" }
 wheels = [
@@ -771,7 +771,7 @@ name = "cryptography"
 version = "50.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "platform_python_implementation != 'PyPy' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/af/182eb91b0df3fe75c4d9f26fe70684569566745f6ba7e5c9c73a862c5252/cryptography-50.0.2.tar.gz", hash = "sha256:7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5", size = 880623, upload-time = "2026-09-30T15:30:04.884Z" }
 wheels = [
@@ -986,11 +986,11 @@ wheels = [
 
 [[package]]
 name = "filelock"
-version = "3.29.0"
+version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b5/fe/997687a931ab51049acce6fa1f23e8f01216374ea81374ddee763c493db5/filelock-3.29.0.tar.gz", hash = "sha256:69974355e960702e789734cb4871f884ea6fe50bd8404051a3530bc07809cf90", size = 57571, upload-time = "2026-04-19T15:39:10.068Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/bf/a895b0b8e83d0a64d134f658e393e83998abfc22bbb8b58181ce55268706/filelock-4.3.0.tar.gz", hash = "sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1", size = 742199, upload-time = "2026-11-22T02:15:03.187Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/47/dd9a212ef6e343a6857485ffe25bba537304f1913bdbed446a23f7f592e1/filelock-3.29.0-py3-none-any.whl", hash = "sha256:96f5f6344709aa1572bbf631c640e4ebeeb519e08da902c39a001882f30ac258", size = 39812, upload-time = "2026-04-19T15:39:08.752Z" },
+    { url = "https://files.pythonhosted.org/packages/68/66/870b527908a06c7ec0e91239bd2c4d0bb22921efd4f915428b4e47d461a6/filelock-4.3.0-py3-none-any.whl", hash = "sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979", size = 244553, upload-time = "2026-11-22T02:15:01.667Z" },
 ]
 
 [[package]]
@@ -1151,8 +1151,8 @@ name = "gevent"
 version = "26.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "(platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_python_implementation != 'CPython' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (platform_python_implementation != 'CPython' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents') or (sys_platform != 'win32' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (sys_platform != 'win32' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
-    { name = "greenlet", marker = "platform_python_implementation == 'CPython' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "cffi", marker = "platform_python_implementation == 'CPython' and sys_platform == 'win32'" },
+    { name = "greenlet", marker = "platform_python_implementation == 'CPython'" },
     { name = "zope-event" },
     { name = "zope-interface" },
 ]
@@ -1536,12 +1536,12 @@ name = "httpx2"
 version = "2.13.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
-    { name = "httpx2-jsfetch", marker = "(python_full_version >= '3.12' and sys_platform == 'emscripten') or (python_full_version < '3.12' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (python_full_version < '3.12' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (sys_platform != 'emscripten' and extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten'" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten'" },
+    { name = "httpx2-jsfetch", marker = "python_full_version >= '3.12' and sys_platform == 'emscripten'" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d5/44/474bef2a0e9d90f1715d32cb98b0738695ca17ba324095fb2497ed7fbd59/httpx2-2.13.1.tar.gz", hash = "sha256:e48744a19e3af5ee48313d0ce5fe941d5422fae5705ea922a4aabf94d7800dfa", size = 100405, upload-time = "2026-09-23T07:47:23.052Z" }
 wheels = [
@@ -1983,7 +1983,7 @@ dependencies = [
     { name = "anyio" },
     { name = "distro" },
     { name = "httpx2" },
-    { name = "orjson", marker = "platform_python_implementation != 'PyPy' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "orjson", marker = "platform_python_implementation != 'PyPy'" },
     { name = "packaging" },
     { name = "pydantic" },
     { name = "requests" },
@@ -2123,7 +2123,7 @@ dependencies = [
     { name = "click" },
     { name = "fastuuid" },
     { name = "filelock" },
-    { name = "httpx", extra = ["http2"], marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "httpx", extra = ["http2"], marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "huggingface-hub" },
     { name = "importlib-metadata" },
     { name = "jinja2" },
@@ -2261,12 +2261,12 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "python-multipart" },
-    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "sse-starlette" },
     { name = "starlette" },
     { name = "typing-extensions" },
     { name = "typing-inspection" },
-    { name = "uvicorn", marker = "sys_platform != 'emscripten' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/8d/e0d339616f4810e9051d4aba6887afab289ab1f81875fe908b606cdfd0e3/mcp-2.3.0.tar.gz", hash = "sha256:8b147a50441cf059dc88c684e0aeed3687f0aa0f39c6cde7b90330effd2b34d8", size = 4171955, upload-time = "2026-10-02T22:06:56.091Z" }
 wheels = [
@@ -2582,7 +2582,7 @@ name = "mypy"
 version = "1.20.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "librt", marker = "platform_python_implementation != 'PyPy'" },
     { name = "mypy-extensions" },
     { name = "pathspec" },
     { name = "typing-extensions" },
@@ -3728,7 +3728,7 @@ name = "pytest"
 version = "7.4.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -3882,7 +3882,7 @@ name = "redis"
 version = "7.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "async-timeout", marker = "python_full_version < '3.11.3' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "async-timeout", marker = "python_full_version < '3.11.3'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7b/7f/3759b1d0d72b7c92f0d70ffd9dc962b7b7b5ee74e135f9d7d8ab06b8a318/redis-7.4.0.tar.gz", hash = "sha256:64a6ea7bf567ad43c964d2c30d82853f8df927c5c9017766c55a1d1ed95d18ad", size = 4943913, upload-time = "2026-03-24T09:14:37.53Z" }
 wheels = [
@@ -3896,7 +3896,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
     { name = "rpds-py" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
@@ -4237,7 +4237,7 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 dependencies = [
-    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/49/c5/0a5ce655109cb96b8dfad36908a4e108d15f5dc2eff8fbc3146c4312e704/s3transfer-0.19.3.tar.gz", hash = "sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406", size = 166087, upload-time = "2026-10-19T19:19:49.751Z" }
 wheels = [
@@ -4351,7 +4351,7 @@ version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/eb/e3/7c1dc7381d9f8ab7d854328ebfa884e62cb3f3d8549ddfd37c7814f42afa/starlette-1.3.1.tar.gz", hash = "sha256:05d0213193f2fbaae60e2ecb593b4add4262ad4e46536b54abe36f11a71724e0", size = 2703240, upload-time = "2026-06-12T09:23:11.602Z" }
 wheels = [
@@ -4364,9 +4364,9 @@ version = "1.66.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "botocore", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "docstring-parser" },
     { name = "httpx" },
     { name = "jsonschema" },
@@ -4392,7 +4392,7 @@ dependencies = [
     { name = "aiohttp" },
     { name = "aws-requests-auth" },
     { name = "botocore", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "dill" },
     { name = "markdownify" },
     { name = "pillow" },
@@ -4405,7 +4405,7 @@ dependencies = [
     { name = "sympy" },
     { name = "tenacity" },
     { name = "typing-extensions" },
-    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "watchdog" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d4/74/aed74502a19a18ce1ddcd56e1dc4a0de6e9f2cb6babcc9f2d1969f253c0b/strands_agents_tools-0.8.0.tar.gz", hash = "sha256:fd93104d2d8dcff780505e8a2fca0cb2fa7a3da6bae01369073b60da0e08c5aa", size = 490638, upload-time = "2026-06-03T19:20:03.872Z" }
@@ -4635,7 +4635,7 @@ dependencies = [
 [package.dev-dependencies]
 bedrock = [
     { name = "boto3", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
 ]
 claude-agent-sdk = [
     { name = "opentelemetry-exporter-otlp-proto-grpc" },
@@ -4644,9 +4644,9 @@ claude-agent-sdk = [
 ]
 cloud-export-to-parquet = [
     { name = "boto3", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
-    { name = "numpy", marker = "python_full_version < '3.13' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
-    { name = "pandas", marker = "python_full_version < '4' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
+    { name = "numpy", marker = "python_full_version < '3.13'" },
+    { name = "pandas", marker = "python_full_version < '4'" },
     { name = "pyarrow" },
 ]
 deepagents = [
@@ -4730,7 +4730,7 @@ microsoft-agent-framework = [
 nemo-relay = [
     { name = "langgraph" },
     { name = "temporalio-langgraph" },
-    { name = "temporalio-nemo-relay", extra = ["openai-agents"], marker = "platform_machine != 'x86_64' or sys_platform != 'darwin' or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-litellm') or (extra == 'group-18-temporalio-samples-external-storage' and extra == 'group-18-temporalio-samples-openai-agents')" },
+    { name = "temporalio-nemo-relay", extra = ["openai-agents"], marker = "platform_machine != 'x86_64' or sys_platform != 'darwin'" },
 ]
 nexus = [
     { name = "nexus-rpc" },
@@ -4740,7 +4740,7 @@ open-telemetry = [
     { name = "temporalio", extra = ["opentelemetry"] },
 ]
 openai-agents = [
-    { name = "openai-agents", extra = ["litellm"], marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "openai-agents", extra = ["litellm"], marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "requests" },
     { name = "temporalio-openai-agents" },
 ]
@@ -4755,7 +4755,7 @@ sentry = [
 ]
 strands-agents = [
     { name = "boto3", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "boto3", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "mcp" },
     { name = "strands-agents" },
     { name = "strands-agents-tools" },
@@ -4883,7 +4883,7 @@ version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore", version = "1.39.11", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-external-storage'" },
-    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents' or extra != 'group-18-temporalio-samples-external-storage'" },
+    { name = "botocore", version = "1.44.9", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'group-18-temporalio-samples-external-storage' or extra == 'group-18-temporalio-samples-litellm' or extra == 'group-18-temporalio-samples-openai-agents'" },
     { name = "mcp" },
     { name = "strands-agents" },
     { name = "temporalio" },

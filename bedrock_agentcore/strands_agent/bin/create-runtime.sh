@@ -30,17 +30,12 @@ if [ ! -d agentcore/cdk ]; then
   PROJECT_NAME="$(python3 -c 'import json;print(json.load(open("agentcore/agentcore.json"))["name"])')"
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
-  agentcore create \
-    --project-name "$PROJECT_NAME" \
-    --no-agent \
-    --output-dir "$TMP_DIR" \
-    --skip-git \
-    --skip-python-setup
+  # `create` writes the project into ./<name> under the current directory.
+  (cd "$TMP_DIR" && agentcore create --name "$PROJECT_NAME" --skip-git)
   mv "$TMP_DIR/$PROJECT_NAME/agentcore/cdk" agentcore/cdk
 fi
 
-agentcore validate
-agentcore deploy --target "$TARGET" -y
+agentcore deploy --target "$TARGET"
 
 echo >&2
 echo "Runtime deployed" >&2

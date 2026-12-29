@@ -55,11 +55,14 @@ async def test_infrequent_polling_workflow(client: Client):
         activities=[compose_greeting],
         interceptors=[_OneSecondRetries()],
     ):
-        handle = await client.start_workflow(
-            GreetingWorkflow.run,
-            "Temporal",
-            id=f"infrequent-polling-{uuid.uuid4()}",
-            task_queue=task_queue,
-        )
-        result = await handle.result()
-        assert result == "Hello, Temporal!"
+        # The sample's starter reuses one Workflow ID, so run it twice.
+        workflow_id = f"infrequent-polling-{uuid.uuid4()}"
+        for _ in range(2):
+            result = await client.execute_workflow(
+                GreetingWorkflow.run,
+                "Temporal",
+                id=workflow_id,
+                task_queue=task_queue,
+                execution_timeout=timedelta(seconds=30),
+            )
+            assert result == "Hello, Temporal!"

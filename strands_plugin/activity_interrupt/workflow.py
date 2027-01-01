@@ -30,10 +30,15 @@ async def record_answer(request_id: str, answer: str) -> None:
 
 @activity.defn
 async def delete_thing(name: str) -> str:
+    info = activity.info()
     # The run id keeps an answer from being used by another workflow.
-    request_id = f"{activity.info().workflow_run_id}:delete:{name}"
-    # Each answer is used once, so a later delete asks again.
-    answer = _ANSWERS.pop(request_id, None)
+    request_id = f"{info.workflow_run_id}:delete:{name}"
+    # Each answer belongs to one call, so a later delete asks again, but a retry
+    # of this call (same activity id) gets the same answer.
+    call_id = f"{request_id}:{info.activity_id}"
+    if call_id not in _ANSWERS and request_id in _ANSWERS:
+        _ANSWERS[call_id] = _ANSWERS.pop(request_id)
+    answer = _ANSWERS.get(call_id)
     if answer is None:
         raise InterruptException(
             Interrupt(

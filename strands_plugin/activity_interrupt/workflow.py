@@ -17,24 +17,38 @@ from temporalio import activity, workflow
 from temporalio.strands_agents import TemporalAgent
 from temporalio.strands_agents.workflow import activity_as_tool
 
-# Tracks names that have been approved out-of-band. In a real system, this
-# would be a row in a policy database; the human reviewer flips a flag during
-# the pause, and the activity's next attempt reads the new value and proceeds.
-_APPROVED: set[str] = set()
-
-
 # @@@SNIPSTART python-strands-activity-interrupt-activity
+# Holds the reviewer's answer to each request. In a real system, this would be a
+# row in a policy database, so that every worker can read it.
+_ANSWERS: dict[str, str] = {}
+
+
+@activity.defn
+async def record_answer(request_id: str, answer: str) -> None:
+    _ANSWERS[request_id] = answer
+
+
 @activity.defn
 async def delete_thing(name: str) -> str:
-    if name not in _APPROVED:
-        _APPROVED.add(name)
+    info = activity.info()
+    # The run id keeps an answer from being used by another workflow.
+    request_id = f"{info.workflow_run_id}:delete:{name}"
+    # Each answer belongs to one call, so a later delete asks again, but a retry
+    # of this call (same activity id) gets the same answer.
+    call_id = f"{request_id}:{info.activity_id}"
+    if call_id not in _ANSWERS and request_id in _ANSWERS:
+        _ANSWERS[call_id] = _ANSWERS.pop(request_id)
+    answer = _ANSWERS.get(call_id)
+    if answer is None:
         raise InterruptException(
             Interrupt(
-                id=f"delete:{name}",
+                id=request_id,
                 name="approval",
                 reason=f"approve delete of protected resource '{name}'?",
             )
         )
+    if answer != "approve":
+        return f"delete of '{name}' was denied"
     return f"deleted {name}"
 
 
@@ -74,6 +88,14 @@ class ActivityInterruptWorkflow:
             response = self._approval
             self._approval = None
             self._pending_reason = None
+            # The activity can't see the interrupt response, so save the answer
+            # where it can read it before the agent calls the tool again.
+            for i in interrupts:
+                await workflow.execute_activity(
+                    record_answer,
+                    args=[i.id, response],
+                    start_to_close_timeout=timedelta(seconds=30),
+                )
             responses: list[InterruptResponseContent] = [
                 {"interruptResponse": {"interruptId": i.id, "response": response}}
                 for i in interrupts

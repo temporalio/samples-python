@@ -11,6 +11,7 @@ from temporalio.worker import Worker
 from strands_plugin.activity_interrupt.workflow import (
     ActivityInterruptWorkflow,
     delete_thing,
+    record_answer,
 )
 
 
@@ -26,7 +27,7 @@ async def main() -> None:
         client,
         task_queue="strands-activity-interrupt",
         workflows=[ActivityInterruptWorkflow],
-        activities=[delete_thing],
+        activities=[delete_thing, record_answer],
     )
     print("Worker started. Ctrl+C to exit.")
     await worker.run()
